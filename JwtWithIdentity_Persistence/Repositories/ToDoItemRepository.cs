@@ -6,7 +6,7 @@ using System.Threading.Tasks;
 
 namespace JwtWithIdentity_Persistence.Repositories
 {
-    class ToDoItemRepository
+  public  class ToDoItemRepository
     {
     }
 }

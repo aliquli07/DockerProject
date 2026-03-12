@@ -1,7 +1,7 @@
 ﻿using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
-using JwtWithIdentity_Domain.Models.Entities.Concretes;
+using JwtWithIdentity.Models.Entities.Concretes;
 namespace JwtWithIdentity_Persistence.Context;
 
 public class AppDbContext : IdentityDbContext<User, IdentityRole, string>
