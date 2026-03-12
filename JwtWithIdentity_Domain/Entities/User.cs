@@ -1,12 +1,13 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+﻿using Microsoft.AspNet.Identity.EntityFramework;
+using Microsoft.AspNetCore.Identity;
 
-namespace JwtWithIdentity_Domain.Entities
+namespace JwtWithIdentity.Models.Entities.Concretes;
+
+public class User : IdentityUser
 {
-    class User
-    {
-    }
+    public string Name { get; set; } = default!;
+    public string Surname { get; set; } = default!;
+    public DateTime BirthDate { get; set; }
+
+    public ICollection<ToDoItem> ToDoItems { get; set; } = new List<ToDoItem>();
 }
