@@ -1,0 +1,6 @@
+@JwtWithIdentity_Api_HostAddress = http://localhost:5270
+
+GET {{JwtWithIdentity_Api_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
