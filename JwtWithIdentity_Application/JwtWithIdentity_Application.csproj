@@ -17,4 +17,8 @@
 	  <ProjectReference Include="..\JwtWithIdentity_Domain\JwtWithIdentity_Domain.csproj" />
 	</ItemGroup>
 
+	<ItemGroup>
+	  <Folder Include="Validators\" />
+	</ItemGroup>
+
 </Project>
