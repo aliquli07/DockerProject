@@ -1,14 +1,15 @@
 ﻿namespace JwtWithIdentity.Models.Entities.Concretes;
 
+namespace JwtWithIdentity_Domain.Entities;
+
 public class ToDoItem
 {
-    public int Id { get; set; }
-    public string Title { get; set; } = default!;
-    public string Description { get; set; } = default!;
-    public bool IsCompleted { get; set; }
+    public Guid Id { get; set; }
+    public string Name { get; set; }
+    public string Category { get; set; }
+    public string Description { get; set; }
+    public string BudgetType{ get; set; }
+    public string imgpath { get; set; }
     public DateTime CreatedAt { get; set; }
-    public DateTime UpdatedAt { get; set; }
-
-    public string UserId { get; set; } = default!;
-    public User User { get; set; } = default!;
+    public TimeSpan ProjectLength { get; set; }
 }
