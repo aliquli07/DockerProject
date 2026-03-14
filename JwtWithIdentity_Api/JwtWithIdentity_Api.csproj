@@ -1,4 +1,4 @@
-<Project Sdk="Microsoft.NET.Sdk.Web">
+﻿<Project Sdk="Microsoft.NET.Sdk.Web">
 
 	<PropertyGroup>
 		<TargetFramework>net8.0</TargetFramework>
@@ -7,19 +7,14 @@
 	</PropertyGroup>
 
 	<ItemGroup>
-		<ProjectReference Include="..\JwtWithIdentity.Application\JwtWithIdentity.Application.csproj" />
-		<ProjectReference Include="..\JwtWithIdentity.Persistence\JwtWithIdentity.Persistence.csproj" />
-		<ProjectReference Include="..\JwtWithIdentity.Infrastructure\JwtWithIdentity.Infrastructure.csproj" />
-		<ProjectReference Include="..\JwtWithIdentity.Domain\JwtWithIdentity.Domain.csproj" />
-		<ProjectReference Include="..\JwtWithIdentity_Domain\JwtWithIdentity_Domain.csproj" />
-		<ProjectReference Include="..\JwtWithIdentity_Infrastructure\JwtWithIdentity_Infrastructure.csproj" />
-		<ProjectReference Include="..\JwtWithIdentity_Persistence\JwtWithIdentity_Persistence.csproj" />
-	</ItemGroup>
-
-	<ItemGroup>
 		<PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="8.0.0" />
 		<PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="8.0.0" />
 		<PackageReference Include="Swashbuckle.AspNetCore" Version="6.5.0" />
+	</ItemGroup>
+
+	<ItemGroup>
+	  <ProjectReference Include="..\JwtWithIdentity_Infrastructure\JwtWithIdentity_Infrastructure.csproj" />
+	  <ProjectReference Include="..\JwtWithIdentity_Persistence\JwtWithIdentity_Persistence.csproj" />
 	</ItemGroup>
 
 </Project>

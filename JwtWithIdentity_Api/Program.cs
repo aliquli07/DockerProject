@@ -1,5 +1,5 @@
 using JwtWithIdentity.Models.Entities.Concretes;
-using JwtWithIdentity_Persistence.Contextt;
+using JwtWithIdentity_Persistence.Context;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 

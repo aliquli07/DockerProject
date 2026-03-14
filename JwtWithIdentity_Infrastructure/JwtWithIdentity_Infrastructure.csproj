@@ -7,8 +7,7 @@
 	</PropertyGroup>
 
 	<ItemGroup>
-		<ProjectReference Include="..\JwtWithIdentity.Application\JwtWithIdentity.Application.csproj" />
-		<ProjectReference Include="..\JwtWithIdentity.Domain\JwtWithIdentity.Domain.csproj" />
+	  <ProjectReference Include="..\JwtWithIdentity_Application\JwtWithIdentity_Application.csproj" />
 	</ItemGroup>
 
 </Project>
