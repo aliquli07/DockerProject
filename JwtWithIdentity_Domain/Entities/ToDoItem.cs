@@ -1,6 +1,4 @@
-﻿namespace JwtWithIdentity.Models.Entities.Concretes;
-
-namespace JwtWithIdentity_Domain.Entities;
+﻿namespace JwtWithIdentity_Domain.Entities;
 
 public class ToDoItem
 {

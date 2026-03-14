@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Identity;
+﻿using JwtWithIdentity_Domain.Entities;
+using Microsoft.AspNetCore.Identity;
 
 namespace JwtWithIdentity.Models.Entities.Concretes;
 

@@ -2,6 +2,7 @@
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using JwtWithIdentity.Models.Entities.Concretes;
+using JwtWithIdentity_Domain.Entities;
 namespace JwtWithIdentity_Persistence.Context;
 
 public class AppDbContext : IdentityDbContext<User, IdentityRole, string>
@@ -16,11 +17,6 @@ public class AppDbContext : IdentityDbContext<User, IdentityRole, string>
     {
         base.OnModelCreating(modelBuilder);
 
-        modelBuilder.Entity<ToDoItem>()
-            .HasOne(x => x.User)
-            .WithMany(x => x.ToDoItems)
-            .HasForeignKey(x => x.UserId)
-            .OnDelete(DeleteBehavior.Cascade);
     }
 
     public override Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
