@@ -1,0 +1,13 @@
+﻿using System.Security.Claims;
+using JwtWithIdentity_Domain.Entities;
+
+namespace JwtWithIdentity_Application.Interfaces.Services.Auth;
+
+public interface ITokenService
+{
+    Task<string> CreateAccessTokenAsync(AppUser user, IList<string> roles);
+    string CreateRefreshToken();
+    DateTime GetRefreshTokenExpiryDate(bool rememberMe);
+    ClaimsPrincipal? GetPrincipalFromExpiredToken(string token);
+    DateTime GetAccessTokenExpiryDate();
+}

@@ -4,9 +4,9 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace JwtWithIdentity_Application.Services
+namespace JwtWithIdentity_Application.Interfaces.Services.Users
 {
-    class AuthService
+    class IUserService
     {
     }
 }

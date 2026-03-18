@@ -1,44 +1,46 @@
-﻿using Microsoft.AspNetCore.Identity;
+﻿using JwtWithIdentity_Domain.Common;
+using JwtWithIdentity_Domain.Entities;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
-using JwtWithIdentity.Models.Entities.Concretes;
-using JwtWithIdentity_Domain.Entities;
+
 namespace JwtWithIdentity_Persistence.Context;
 
-public class AppDbContext : IdentityDbContext<User, IdentityRole, string>
+public class AppDbContext : IdentityDbContext<AppUser, IdentityRole, string>
 {
     public AppDbContext(DbContextOptions<AppDbContext> options) : base(options)
     {
     }
 
-    public virtual DbSet<ToDoItem> ToDoItems { get; set; }
+    public DbSet<Category> Categories { get; set; }
+    public DbSet<JobPost> JobPosts { get; set; }
+    public DbSet<JobPostMedia> JobPostMedias { get; set; }
+    public DbSet<TalentProfile> TalentProfiles { get; set; }
+    public DbSet<PricingPackage> PricingPackages { get; set; }
+    public DbSet<PricingPackageFeature> PricingPackageFeatures { get; set; }
+    public DbSet<RefreshToken> RefreshTokens { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
-
+        modelBuilder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);
     }
 
     public override Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
     {
-        var entries = ChangeTracker.Entries()
+        var entries = ChangeTracker.Entries<BaseEntity>()
             .Where(e => e.State == EntityState.Added || e.State == EntityState.Modified);
 
         foreach (var entry in entries)
         {
-            if (entry.State == EntityState.Added &&
-                entry.Properties.Any(p => p.Metadata.Name == "CreatedAt"))
+            if (entry.State == EntityState.Added)
             {
-                entry.Property("CreatedAt").CurrentValue = DateTime.Now;
+                entry.Entity.CreatedAt = DateTime.UtcNow;
             }
-
-            if (entry.State == EntityState.Modified)
+            else if (entry.State == EntityState.Modified)
             {
-                if (entry.Properties.Any(p => p.Metadata.Name == "UpdatedAt"))
-                    entry.Property("UpdatedAt").CurrentValue = DateTime.Now;
-
-                if (entry.Properties.Any(p => p.Metadata.Name == "CreatedAt"))
-                    entry.Property("CreatedAt").IsModified = false;
+                entry.Entity.UpdatedAt = DateTime.UtcNow;
+                Entry(entry.Entity).Property(x => x.CreatedAt).IsModified = false;
             }
         }
 

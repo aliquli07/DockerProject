@@ -18,6 +18,13 @@
 	</ItemGroup>
 
 	<ItemGroup>
+	  <Folder Include="DTOs\Categories\" />
+	  <Folder Include="DTOs\Pricing\" />
+	  <Folder Include="DTOs\Talent\" />
+	  <Folder Include="DTOs\Users\" />
+	  <Folder Include="Services\Categories\" />
+	  <Folder Include="Services\Pricing\" />
+	  <Folder Include="Services\Talent\" />
 	  <Folder Include="Validators\" />
 	</ItemGroup>
 

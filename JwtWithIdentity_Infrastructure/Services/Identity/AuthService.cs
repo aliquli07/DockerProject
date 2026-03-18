@@ -1,0 +1,263 @@
+﻿using System.Security.Claims;
+using JwtWithIdentity_Application.DTOs.Auth;
+using JwtWithIdentity_Application.Interfaces.Services.Auth;
+using JwtWithIdentity_Domain.Entities;
+using JwtWithIdentity_Domain.Enums;
+using JwtWithIdentity_Persistence.Context;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+
+namespace JwtWithIdentity_Infrastructure.Services.Identity;
+
+public class AuthService : IAuthService
+{
+    private readonly UserManager<AppUser> _userManager;
+    private readonly SignInManager<AppUser> _signInManager;
+    private readonly RoleManager<IdentityRole> _roleManager;
+    private readonly ITokenService _tokenService;
+    private readonly AppDbContext _context;
+
+    public AuthService(
+        UserManager<AppUser> userManager,
+        SignInManager<AppUser> signInManager,
+        RoleManager<IdentityRole> roleManager,
+        ITokenService tokenService,
+        AppDbContext context)
+    {
+        _userManager = userManager;
+        _signInManager = signInManager;
+        _roleManager = roleManager;
+        _tokenService = tokenService;
+        _context = context;
+    }
+
+    public async Task<AuthResponseDto> RegisterAsync(RegisterRequestDto request)
+    {
+        if (request.Password != request.ConfirmPassword)
+            throw new InvalidOperationException("Password and ConfirmPassword do not match.");
+
+        var existingByEmail = await _userManager.FindByEmailAsync(request.Email);
+        if (existingByEmail is not null)
+            throw new InvalidOperationException("Email already exists.");
+
+        var existingByUserName = await _userManager.FindByNameAsync(request.UserName);
+        if (existingByUserName is not null)
+            throw new InvalidOperationException("Username already exists.");
+
+        var user = new AppUser
+        {
+            Name = request.Name,
+            Surname = request.Surname,
+            UserName = request.UserName,
+            Email = request.Email,
+            PhoneNumber = request.PhoneNumber,
+            Country = request.Country,
+            Status = UserStatus.Active,
+            CreatedAt = DateTime.UtcNow
+        };
+
+        var createResult = await _userManager.CreateAsync(user, request.Password);
+
+        if (!createResult.Succeeded)
+        {
+            var errors = string.Join(" | ", createResult.Errors.Select(x => x.Description));
+            throw new InvalidOperationException(errors);
+        }
+
+        var role = string.IsNullOrWhiteSpace(request.Role) ? "Client" : request.Role.Trim();
+
+        if (!await _roleManager.RoleExistsAsync(role))
+            throw new InvalidOperationException($"Role '{role}' does not exist.");
+
+        var addToRoleResult = await _userManager.AddToRoleAsync(user, role);
+
+        if (!addToRoleResult.Succeeded)
+        {
+            var errors = string.Join(" | ", addToRoleResult.Errors.Select(x => x.Description));
+            throw new InvalidOperationException(errors);
+        }
+
+        var roles = await _userManager.GetRolesAsync(user);
+
+        var accessToken = await _tokenService.CreateAccessTokenAsync(user, roles);
+        var refreshTokenValue = _tokenService.CreateRefreshToken();
+        var refreshTokenExpiresAt = _tokenService.GetRefreshTokenExpiryDate(false);
+        var accessTokenExpiresAt = _tokenService.GetAccessTokenExpiryDate();
+
+        var refreshToken = new RefreshToken
+        {
+            UserId = user.Id,
+            Token = refreshTokenValue,
+            ExpiresAt = refreshTokenExpiresAt
+        };
+
+        _context.RefreshTokens.Add(refreshToken);
+        await _context.SaveChangesAsync();
+
+        return new AuthResponseDto
+        {
+            AccessToken = accessToken,
+            AccessTokenExpiresAt = accessTokenExpiresAt,
+            RefreshToken = refreshTokenValue,
+            RefreshTokenExpiresAt = refreshTokenExpiresAt,
+            User = MapToSession(user, roles)
+        };
+    }
+
+    public async Task<AuthResponseDto> LoginAsync(LoginRequestDto request)
+    {
+        AppUser? user;
+
+        if (request.EmailOrUserName.Contains('@'))
+        {
+            user = await _userManager.FindByEmailAsync(request.EmailOrUserName);
+        }
+        else
+        {
+            user = await _userManager.FindByNameAsync(request.EmailOrUserName);
+        }
+
+        if (user is null)
+            throw new InvalidOperationException("Invalid credentials.");
+
+        if (user.Status == UserStatus.Blocked)
+            throw new InvalidOperationException("User is blocked.");
+
+        if (user.Status == UserStatus.Pending)
+            throw new InvalidOperationException("User is pending approval.");
+
+        var passwordResult = await _signInManager.CheckPasswordSignInAsync(
+            user,
+            request.Password,
+            lockoutOnFailure: false);
+
+        if (!passwordResult.Succeeded)
+            throw new InvalidOperationException("Invalid credentials.");
+
+        var roles = await _userManager.GetRolesAsync(user);
+
+        var accessToken = await _tokenService.CreateAccessTokenAsync(user, roles);
+        var refreshTokenValue = _tokenService.CreateRefreshToken();
+        var refreshTokenExpiresAt = _tokenService.GetRefreshTokenExpiryDate(request.RememberMe);
+        var accessTokenExpiresAt = _tokenService.GetAccessTokenExpiryDate();
+
+        var refreshToken = new RefreshToken
+        {
+            UserId = user.Id,
+            Token = refreshTokenValue,
+            ExpiresAt = refreshTokenExpiresAt
+        };
+
+        _context.RefreshTokens.Add(refreshToken);
+        await _context.SaveChangesAsync();
+
+        return new AuthResponseDto
+        {
+            AccessToken = accessToken,
+            AccessTokenExpiresAt = accessTokenExpiresAt,
+            RefreshToken = refreshTokenValue,
+            RefreshTokenExpiresAt = refreshTokenExpiresAt,
+            User = MapToSession(user, roles)
+        };
+    }
+
+    public async Task<AuthResponseDto> RefreshTokenAsync(RefreshTokenRequestDto request)
+    {
+        var principal = _tokenService.GetPrincipalFromExpiredToken(request.AccessToken);
+        if (principal is null)
+            throw new InvalidOperationException("Invalid access token.");
+
+        var userId = principal.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (string.IsNullOrWhiteSpace(userId))
+            throw new InvalidOperationException("Invalid token principal.");
+
+        var user = await _userManager.FindByIdAsync(userId);
+        if (user is null)
+            throw new InvalidOperationException("User not found.");
+
+        var storedRefreshToken = await _context.RefreshTokens
+            .FirstOrDefaultAsync(x => x.Token == request.RefreshToken && x.UserId == userId);
+
+        if (storedRefreshToken is null)
+            throw new InvalidOperationException("Refresh token not found.");
+
+        if (storedRefreshToken.IsRevoked)
+            throw new InvalidOperationException("Refresh token is revoked.");
+
+        if (storedRefreshToken.ExpiresAt <= DateTime.UtcNow)
+            throw new InvalidOperationException("Refresh token has expired.");
+
+        storedRefreshToken.IsRevoked = true;
+        storedRefreshToken.RevokedAt = DateTime.UtcNow;
+
+        var roles = await _userManager.GetRolesAsync(user);
+
+        var newAccessToken = await _tokenService.CreateAccessTokenAsync(user, roles);
+        var newAccessTokenExpiresAt = _tokenService.GetAccessTokenExpiryDate();
+
+        var newRefreshTokenValue = _tokenService.CreateRefreshToken();
+
+        // Burada normal refresh policy verdim
+        var newRefreshTokenExpiresAt = _tokenService.GetRefreshTokenExpiryDate(false);
+
+        var newRefreshToken = new RefreshToken
+        {
+            UserId = user.Id,
+            Token = newRefreshTokenValue,
+            ExpiresAt = newRefreshTokenExpiresAt
+        };
+
+        _context.RefreshTokens.Add(newRefreshToken);
+        await _context.SaveChangesAsync();
+
+        return new AuthResponseDto
+        {
+            AccessToken = newAccessToken,
+            AccessTokenExpiresAt = newAccessTokenExpiresAt,
+            RefreshToken = newRefreshTokenValue,
+            RefreshTokenExpiresAt = newRefreshTokenExpiresAt,
+            User = MapToSession(user, roles)
+        };
+    }
+
+    public async Task LogoutAsync(LogoutRequestDto request)
+    {
+        var storedRefreshToken = await _context.RefreshTokens
+            .FirstOrDefaultAsync(x => x.Token == request.RefreshToken);
+
+        if (storedRefreshToken is null)
+            return;
+
+        storedRefreshToken.IsRevoked = true;
+        storedRefreshToken.RevokedAt = DateTime.UtcNow;
+
+        await _context.SaveChangesAsync();
+    }
+
+    public async Task<UserSessionDto> GetCurrentUserAsync(string userId)
+    {
+        var user = await _userManager.FindByIdAsync(userId);
+        if (user is null)
+            throw new InvalidOperationException("User not found.");
+
+        var roles = await _userManager.GetRolesAsync(user);
+        return MapToSession(user, roles);
+    }
+
+    private static UserSessionDto MapToSession(AppUser user, IList<string> roles)
+    {
+        return new UserSessionDto
+        {
+            Id = user.Id,
+            Name = user.Name,
+            Surname = user.Surname,
+            FullName = $"{user.Name} {user.Surname}".Trim(),
+            UserName = user.UserName ?? string.Empty,
+            Email = user.Email ?? string.Empty,
+            AvatarUrl = user.AvatarUrl,
+            Country = user.Country,
+            Status = user.Status.ToString(),
+            Roles = roles
+        };
+    }
+}

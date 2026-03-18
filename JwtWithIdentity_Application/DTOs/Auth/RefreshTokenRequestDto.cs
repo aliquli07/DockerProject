@@ -4,9 +4,10 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace JwtWithIdentity_Application.DTOs.Auth
+namespace JwtWithIdentity_Application.DTOs.Auth;
+
+public class RefreshTokenRequestDto
 {
-    class RefreshTokenRequestDto
-    {
-    }
+    public string AccessToken { get; set; } = null!;
+    public string RefreshToken { get; set; } = null!;
 }

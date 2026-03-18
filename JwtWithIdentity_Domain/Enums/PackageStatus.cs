@@ -4,9 +4,11 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace JwtWithIdentity_Application.Services
+namespace JwtWithIdentity_Domain.Enums
 {
-    class UserService
+    public enum PackageStatus
     {
+        Active = 1,
+        Inactive = 2
     }
 }

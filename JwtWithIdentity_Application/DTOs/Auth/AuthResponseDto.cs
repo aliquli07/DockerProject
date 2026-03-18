@@ -4,9 +4,15 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace JwtWithIdentity_Application.DTOs.Auth
+namespace JwtWithIdentity_Application.DTOs.Auth;
+
+public class AuthResponseDto
 {
-    class AuthResponseDto
-    {
-    }
+    public string AccessToken { get; set; } = null!;
+    public DateTime AccessTokenExpiresAt { get; set; }
+
+    public string RefreshToken { get; set; } = null!;
+    public DateTime RefreshTokenExpiresAt { get; set; }
+
+    public UserSessionDto User { get; set; } = null!;
 }

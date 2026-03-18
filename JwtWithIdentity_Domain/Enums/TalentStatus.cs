@@ -4,9 +4,11 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace JwtWithIdentity_Persistence.Configurations
+namespace JwtWithIdentity_Domain.Enums
 {
-    class ToDoItemConfiguration
+    public enum TalentStatus
     {
+        Active = 1,
+        Inactive = 2
     }
 }
