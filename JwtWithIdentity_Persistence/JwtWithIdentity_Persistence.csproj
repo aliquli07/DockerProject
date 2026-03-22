@@ -19,6 +19,7 @@
 	</ItemGroup>
 
 	<ItemGroup>
+	  <ProjectReference Include="..\JwtWithIdentity_Application\JwtWithIdentity_Application.csproj" />
 	  <ProjectReference Include="..\JwtWithIdentity_Domain\JwtWithIdentity_Domain.csproj" />
 	</ItemGroup>
 

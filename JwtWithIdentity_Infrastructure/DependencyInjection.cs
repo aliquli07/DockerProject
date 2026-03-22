@@ -1,12 +1,17 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+﻿using JwtWithIdentity_Application.Interfaces.Services.Auth;
+using JwtWithIdentity_Infrastructure.Services.Identity;
+using JwtWithIdentity_Infrastructure.Services.Security;
+using Microsoft.Extensions.DependencyInjection;
 
-namespace JwtWithIdentity_Infrastructure
+namespace JwtWithIdentity_Infrastructure;
+
+public static class DependencyInjection
 {
-    class DependencyInjection
+    public static IServiceCollection AddInfrastructureServices(this IServiceCollection services)
     {
+        services.AddScoped<ITokenService, TokenService>();
+        services.AddScoped<IAuthService, AuthService>();
+
+        return services;
     }
 }

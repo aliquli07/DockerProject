@@ -1,12 +1,9 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+﻿using JwtWithIdentity_Domain.Entities;
 
-namespace JwtWithIdentity_Application.Interfaces.Repositories
+namespace JwtWithIdentity_Application.Interfaces.Repositories;
+
+public interface IUserRepository
 {
-    class IUserRepository
-    {
-    }
+    Task<List<AppUser>> GetAllAsync();
+    Task<AppUser?> GetByIdAsync(string id);
 }

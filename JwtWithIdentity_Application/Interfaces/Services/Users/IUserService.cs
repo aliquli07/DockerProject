@@ -1,12 +1,9 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+﻿using JwtWithIdentity_Application.DTOs.Users;
 
-namespace JwtWithIdentity_Application.Interfaces.Services.Users
+namespace JwtWithIdentity_Application.Interfaces.Services.Users;
+
+public interface IUserService
 {
-    class IUserService
-    {
-    }
+    Task<List<UserListItemDto>> GetAllAsync();
+    Task<UserListItemDto?> GetByIdAsync(string id);
 }

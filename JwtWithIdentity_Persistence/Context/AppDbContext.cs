@@ -19,6 +19,7 @@ public class AppDbContext : IdentityDbContext<AppUser, IdentityRole, string>
     public DbSet<PricingPackage> PricingPackages { get; set; }
     public DbSet<PricingPackageFeature> PricingPackageFeatures { get; set; }
     public DbSet<RefreshToken> RefreshTokens { get; set; }
+    public DbSet<AppMedia> AppMedias { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

@@ -1,12 +1,8 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+﻿using JwtWithIdentity_Domain.Entities;
 
-namespace JwtWithIdentity_Application.Interfaces.Repositories
+namespace JwtWithIdentity_Application.Interfaces.Repositories;
+
+public interface ICategoryRepository : IGenericRepository<Category>
 {
-    internal class ICategoryRepository
-    {
-    }
+    Task<bool> ExistsByNameAsync(string name, Guid? excludeId = null);
 }

@@ -1,12 +1,26 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+﻿using JwtWithIdentity_Application.Interfaces.Repositories;
+using JwtWithIdentity_Persistence.Context;
+using JwtWithIdentity_Persistence.Repositories;
+using JwtWithIdentity_Persistence.unitofwork;
+using JwtWithIdentity_Persistence.unitofwork;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 
-namespace JwtWithIdentity_Persistence
+namespace JwtWithIdentity_Persistence;
+
+public static class DependencyInjection
 {
-    class DependencyInjection
+    public static IServiceCollection AddPersistenceServices(this IServiceCollection services, IConfiguration configuration)
     {
+        services.AddDbContext<AppDbContext>(options =>
+            options.UseSqlServer(configuration.GetConnectionString("SqlServer")));
+
+        services.AddScoped<IUnitOfWork, UnitOfWork>();
+        services.AddScoped<ICategoryRepository, CategoryRepository>();
+        services.AddScoped<IUserRepository, UserRepository>();
+        services.AddScoped<IAppMediaRepository, AppMediaRepository>();
+
+        return services;
     }
 }

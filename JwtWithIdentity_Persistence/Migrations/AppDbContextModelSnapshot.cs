@@ -22,6 +22,46 @@ namespace JwtWithIdentity_Persistence.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("JwtWithIdentity_Domain.Entities.AppMedia", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<byte[]>("Data")
+                        .IsRequired()
+                        .HasColumnType("varbinary(max)");
+
+                    b.Property<string>("FileName")
+                        .IsRequired()
+                        .HasMaxLength(260)
+                        .HasColumnType("nvarchar(260)");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("MediaType")
+                        .HasColumnType("int");
+
+                    b.Property<long>("Size")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("AppMedias");
+                });
+
             modelBuilder.Entity("JwtWithIdentity_Domain.Entities.AppUser", b =>
                 {
                     b.Property<string>("Id")
@@ -125,8 +165,8 @@ namespace JwtWithIdentity_Persistence.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
-                    b.Property<string>("IconUrl")
-                        .HasColumnType("nvarchar(max)");
+                    b.Property<Guid?>("IconMediaId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<bool>("IsDeleted")
                         .HasColumnType("bit");
@@ -146,6 +186,8 @@ namespace JwtWithIdentity_Persistence.Migrations
                         .HasColumnType("datetime2");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("IconMediaId");
 
                     b.ToTable("Categories");
                 });
@@ -536,6 +578,16 @@ namespace JwtWithIdentity_Persistence.Migrations
                     b.ToTable("AspNetUserTokens", (string)null);
                 });
 
+            modelBuilder.Entity("JwtWithIdentity_Domain.Entities.Category", b =>
+                {
+                    b.HasOne("JwtWithIdentity_Domain.Entities.AppMedia", "IconMedia")
+                        .WithMany("Categories")
+                        .HasForeignKey("IconMediaId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("IconMedia");
+                });
+
             modelBuilder.Entity("JwtWithIdentity_Domain.Entities.JobPost", b =>
                 {
                     b.HasOne("JwtWithIdentity_Domain.Entities.Category", "Category")
@@ -648,6 +700,11 @@ namespace JwtWithIdentity_Persistence.Migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("JwtWithIdentity_Domain.Entities.AppMedia", b =>
+                {
+                    b.Navigation("Categories");
                 });
 
             modelBuilder.Entity("JwtWithIdentity_Domain.Entities.AppUser", b =>
