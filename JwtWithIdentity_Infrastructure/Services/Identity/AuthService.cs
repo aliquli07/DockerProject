@@ -1,9 +1,11 @@
 ﻿using System.Security.Claims;
 using JwtWithIdentity_Application.DTOs.Auth;
+using JwtWithIdentity_Application.Interfaces.Notifications;
 using JwtWithIdentity_Application.Interfaces.Services.Auth;
 using JwtWithIdentity_Domain.Entities;
 using JwtWithIdentity_Domain.Enums;
 using JwtWithIdentity_Persistence.Context;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
@@ -11,6 +13,8 @@ namespace JwtWithIdentity_Infrastructure.Services.Identity;
 
 public class AuthService : IAuthService
 {
+    private readonly INotificationService _notificationService;
+    private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly UserManager<AppUser> _userManager;
     private readonly SignInManager<AppUser> _signInManager;
     private readonly RoleManager<IdentityRole> _roleManager;
@@ -22,13 +26,17 @@ public class AuthService : IAuthService
         SignInManager<AppUser> signInManager,
         RoleManager<IdentityRole> roleManager,
         ITokenService tokenService,
-        AppDbContext context)
+        AppDbContext context,
+        INotificationService notificationService,
+        IHttpContextAccessor httpContextAccessor)
     {
         _userManager = userManager;
         _signInManager = signInManager;
         _roleManager = roleManager;
         _tokenService = tokenService;
         _context = context;
+        _notificationService = notificationService;
+        _httpContextAccessor = httpContextAccessor;
     }
 
     public async Task<AuthResponseDto> RegisterAsync(RegisterRequestDto request)
@@ -151,6 +159,26 @@ public class AuthService : IAuthService
         _context.RefreshTokens.Add(refreshToken);
         await _context.SaveChangesAsync();
 
+        if (!string.IsNullOrWhiteSpace(user.Email))
+        {
+            try
+            {
+                var ipAddress = _httpContextAccessor.HttpContext?.Connection?.RemoteIpAddress?.ToString();
+                var userAgent = _httpContextAccessor.HttpContext?.Request.Headers["User-Agent"].ToString();
+
+                await _notificationService.SendLoginAlertAsync(
+                    user.Email,
+                    $"{user.Name} {user.Surname}".Trim(),
+                    ipAddress,
+                    userAgent,
+                    DateTime.UtcNow);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine(ex.ToString());
+            }
+        }
+
         return new AuthResponseDto
         {
             AccessToken = accessToken,
@@ -196,8 +224,6 @@ public class AuthService : IAuthService
         var newAccessTokenExpiresAt = _tokenService.GetAccessTokenExpiryDate();
 
         var newRefreshTokenValue = _tokenService.CreateRefreshToken();
-
-        // Burada normal refresh policy verdim
         var newRefreshTokenExpiresAt = _tokenService.GetRefreshTokenExpiryDate(false);
 
         var newRefreshToken = new RefreshToken
