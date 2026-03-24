@@ -1,12 +1,7 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+namespace JwtWithIdentity_Application.Common.Constants;
 
-namespace JwtWithIdentity_Application.Common.Constants
+public static class RoleConstants
 {
-    class RoleConstants
-    {
-    }
+    public const string Admin = "Admin";
+    public const string Member = "Member";
 }

@@ -1,4 +1,4 @@
-﻿using JwtWithIdentity_Domain.Common;
+using JwtWithIdentity_Domain.Common;
 using JwtWithIdentity_Domain.Entities;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
@@ -12,14 +12,17 @@ public class AppDbContext : IdentityDbContext<AppUser, IdentityRole, string>
     {
     }
 
+    public DbSet<AppMedia> AppMedias { get; set; }
     public DbSet<Category> Categories { get; set; }
+    public DbSet<Conversation> Conversations { get; set; }
+    public DbSet<ConversationMessage> ConversationMessages { get; set; }
     public DbSet<JobPost> JobPosts { get; set; }
     public DbSet<JobPostMedia> JobPostMedias { get; set; }
-    public DbSet<TalentProfile> TalentProfiles { get; set; }
     public DbSet<PricingPackage> PricingPackages { get; set; }
     public DbSet<PricingPackageFeature> PricingPackageFeatures { get; set; }
     public DbSet<RefreshToken> RefreshTokens { get; set; }
-    public DbSet<AppMedia> AppMedias { get; set; }
+    public DbSet<TalentProfile> TalentProfiles { get; set; }
+    public DbSet<VerificationTicket> VerificationTickets { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -30,7 +33,7 @@ public class AppDbContext : IdentityDbContext<AppUser, IdentityRole, string>
     public override Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
     {
         var entries = ChangeTracker.Entries<BaseEntity>()
-            .Where(e => e.State == EntityState.Added || e.State == EntityState.Modified);
+            .Where(entry => entry.State == EntityState.Added || entry.State == EntityState.Modified);
 
         foreach (var entry in entries)
         {
@@ -41,7 +44,7 @@ public class AppDbContext : IdentityDbContext<AppUser, IdentityRole, string>
             else if (entry.State == EntityState.Modified)
             {
                 entry.Entity.UpdatedAt = DateTime.UtcNow;
-                Entry(entry.Entity).Property(x => x.CreatedAt).IsModified = false;
+                Entry(entry.Entity).Property(entity => entity.CreatedAt).IsModified = false;
             }
         }
 

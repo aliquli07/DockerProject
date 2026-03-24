@@ -4,11 +4,13 @@ using JwtWithIdentity_Application.Common;
 using JwtWithIdentity_Domain.Entities;
 using JwtWithIdentity_Infrastructure;
 using JwtWithIdentity_Infrastructure.Seed;
+using JwtWithIdentity_Infrastructure.Services.Workspace;
 using JwtWithIdentity_Infrastructure.Settings;
 using JwtWithIdentity_Persistence;
 using JwtWithIdentity_Persistence.Context;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -17,7 +19,11 @@ builder.Services.AddCors(options =>
 {
     options.AddPolicy("AllowFrontend", policy =>
     {
-        policy.WithOrigins("http://localhost:5173")
+        policy.WithOrigins(
+                  "http://localhost:5173",
+                  "http://localhost:5174",
+                  "http://127.0.0.1:5173",
+                  "http://127.0.0.1:5174")
               .AllowAnyHeader()
               .AllowAnyMethod()
               .AllowCredentials();
@@ -77,6 +83,22 @@ builder.Services.AddAuthentication(options =>
         IssuerSigningKey = new SymmetricSecurityKey(key),
         ClockSkew = TimeSpan.Zero
     };
+
+    options.Events = new JwtBearerEvents
+    {
+        OnMessageReceived = context =>
+        {
+            var accessToken = context.Request.Query["access_token"];
+
+            if (!string.IsNullOrWhiteSpace(accessToken) &&
+                context.HttpContext.Request.Path.StartsWithSegments("/ws/chat"))
+            {
+                context.Token = accessToken;
+            }
+
+            return Task.CompletedTask;
+        }
+    };
 });
 
 builder.Services.AddAuthorization();
@@ -86,6 +108,12 @@ builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
 var app = builder.Build();
+
+using (var scope = app.Services.CreateScope())
+{
+    var dbContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+    await dbContext.Database.MigrateAsync();
+}
 
 await RoleSeeder.SeedAsync(app.Services);
 
@@ -97,11 +125,18 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 app.UseCors("AllowFrontend");
+app.UseWebSockets();
 
 app.UseMiddleware<GlobalExceptionMiddleware>();
 
 app.UseAuthentication();
 app.UseAuthorization();
+
+app.Map("/ws/chat", async context =>
+{
+    var realtimeNotifier = context.RequestServices.GetRequiredService<WorkspaceRealtimeNotifier>();
+    await realtimeNotifier.HandleConnectionAsync(context);
+});
 
 app.MapControllers();
 

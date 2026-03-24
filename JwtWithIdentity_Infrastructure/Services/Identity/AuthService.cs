@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using System.Text;
+using JwtWithIdentity_Application.Common.Constants;
 using JwtWithIdentity_Application.DTOs.Auth;
 using JwtWithIdentity_Application.Interfaces.Notifications;
 using JwtWithIdentity_Application.Interfaces.Services.Auth;
@@ -74,7 +75,10 @@ public class AuthService : IAuthService
             throw new InvalidOperationException(errors);
         }
 
-        var role = string.IsNullOrWhiteSpace(request.Role) ? "Client" : request.Role.Trim();
+        var requestedRole = request.Role?.Trim();
+        var role = string.Equals(requestedRole, RoleConstants.Admin, StringComparison.OrdinalIgnoreCase)
+            ? RoleConstants.Admin
+            : RoleConstants.Member;
 
         if (!await _roleManager.RoleExistsAsync(role))
             throw new InvalidOperationException($"Role '{role}' does not exist.");
@@ -351,6 +355,8 @@ public class AuthService : IAuthService
 
     private static UserSessionDto MapToSession(AppUser user, IList<string> roles)
     {
+        var normalizedRoles = NormalizeRoles(roles);
+
         return new UserSessionDto
         {
             Id = user.Id,
@@ -362,8 +368,17 @@ public class AuthService : IAuthService
             AvatarUrl = user.AvatarUrl,
             Country = user.Country,
             Status = user.Status.ToString(),
-            Roles = roles
+            IsVerified = user.VerificationStatus == UserVerificationStatus.Verified,
+            VerificationStatus = user.VerificationStatus.ToString(),
+            Roles = normalizedRoles
         };
+    }
+
+    private static IList<string> NormalizeRoles(IList<string> roles)
+    {
+        return roles.Any(role => role.Equals(RoleConstants.Admin, StringComparison.OrdinalIgnoreCase))
+            ? new List<string> { RoleConstants.Admin }
+            : new List<string> { RoleConstants.Member };
     }
 
     private async Task RevokeActiveRefreshTokensAsync(string userId)

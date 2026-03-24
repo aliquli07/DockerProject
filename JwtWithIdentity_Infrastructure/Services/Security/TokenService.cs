@@ -1,7 +1,8 @@
-﻿using System.IdentityModel.Tokens.Jwt;
+using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
+using JwtWithIdentity_Application.Common.Constants;
 using JwtWithIdentity_Application.Interfaces.Services.Auth;
 using JwtWithIdentity_Domain.Entities;
 using JwtWithIdentity_Infrastructure.Settings;
@@ -21,6 +22,8 @@ public class TokenService : ITokenService
 
     public Task<string> CreateAccessTokenAsync(AppUser user, IList<string> roles)
     {
+        var normalizedRoles = NormalizeRoles(roles);
+
         var claims = new List<Claim>
         {
             new(ClaimTypes.NameIdentifier, user.Id),
@@ -30,7 +33,7 @@ public class TokenService : ITokenService
             new(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString())
         };
 
-        foreach (var role in roles)
+        foreach (var role in normalizedRoles)
         {
             claims.Add(new Claim(ClaimTypes.Role, role));
         }
@@ -62,7 +65,6 @@ public class TokenService : ITokenService
     {
         return DateTime.UtcNow.AddMinutes(_jwtSettings.AccessTokenExpirationMinutes);
     }
-
 
     public DateTime GetRefreshTokenExpiryDate(bool rememberMe)
     {
@@ -108,5 +110,12 @@ public class TokenService : ITokenService
         {
             return null;
         }
+    }
+
+    private static IList<string> NormalizeRoles(IList<string> roles)
+    {
+        return roles.Any(role => role.Equals(RoleConstants.Admin, StringComparison.OrdinalIgnoreCase))
+            ? new List<string> { RoleConstants.Admin }
+            : new List<string> { RoleConstants.Member };
     }
 }

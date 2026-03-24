@@ -1,7 +1,6 @@
-﻿using JwtWithIdentity_Application.Interfaces.Repositories;
+using JwtWithIdentity_Application.Interfaces.Repositories;
 using JwtWithIdentity_Persistence.Context;
 using JwtWithIdentity_Persistence.Repositories;
-using JwtWithIdentity_Persistence.unitofwork;
 using JwtWithIdentity_Persistence.unitofwork;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -18,8 +17,12 @@ public static class DependencyInjection
 
         services.AddScoped<IUnitOfWork, UnitOfWork>();
         services.AddScoped<ICategoryRepository, CategoryRepository>();
+        services.AddScoped<IConversationRepository, ConversationRepository>();
+        services.AddScoped<IProfileRepository, ProfileRepository>();
         services.AddScoped<IUserRepository, UserRepository>();
         services.AddScoped<IAppMediaRepository, AppMediaRepository>();
+        services.AddScoped<IVerificationRepository, VerificationRepository>();
+        services.AddScoped<IWorkspaceTaskRepository, WorkspaceTaskRepository>();
 
         return services;
     }

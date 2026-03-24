@@ -1,5 +1,5 @@
-﻿using JwtWithIdentity_Application.Interfaces.Repositories;
-using JwtWithIdentity_Application.Interfaces.Services.Users;
+using JwtWithIdentity_Application.Common.Constants;
+using JwtWithIdentity_Application.Interfaces.Repositories;
 using JwtWithIdentity_Domain.Entities;
 using JwtWithIdentity_Persistence.Context;
 using Microsoft.EntityFrameworkCore;
@@ -19,7 +19,7 @@ public class UserRepository : IUserRepository
     {
         return await _context.Users
             .AsNoTracking()
-            .OrderByDescending(x => x.CreatedAt)
+            .OrderByDescending(user => user.CreatedAt)
             .ToListAsync();
     }
 
@@ -27,6 +27,35 @@ public class UserRepository : IUserRepository
     {
         return await _context.Users
             .AsNoTracking()
-            .FirstOrDefaultAsync(x => x.Id == id);
+            .FirstOrDefaultAsync(user => user.Id == id);
+    }
+
+    public async Task<Dictionary<string, string>> GetPrimaryRolesAsync(IEnumerable<string> userIds)
+    {
+        var normalizedIds = userIds
+            .Where(id => !string.IsNullOrWhiteSpace(id))
+            .Distinct()
+            .ToList();
+
+        if (normalizedIds.Count == 0)
+            return new Dictionary<string, string>();
+
+        var rolePairs = await (from userRole in _context.UserRoles.AsNoTracking()
+                               join role in _context.Roles.AsNoTracking() on userRole.RoleId equals role.Id
+                               where normalizedIds.Contains(userRole.UserId)
+                               select new
+                               {
+                                   userRole.UserId,
+                                   RoleName = role.Name
+                               })
+            .ToListAsync();
+
+        return rolePairs
+            .GroupBy(item => item.UserId)
+            .ToDictionary(
+                group => group.Key,
+                group => group.Any(item => string.Equals(item.RoleName, RoleConstants.Admin, StringComparison.OrdinalIgnoreCase))
+                    ? RoleConstants.Admin
+                    : RoleConstants.Member);
     }
 }

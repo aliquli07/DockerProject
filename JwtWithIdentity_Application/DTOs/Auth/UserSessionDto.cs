@@ -17,5 +17,7 @@ public class UserSessionDto
     public string? AvatarUrl { get; set; }
     public string? Country { get; set; }
     public string Status { get; set; } = null!;
+    public bool IsVerified { get; set; }
+    public string VerificationStatus { get; set; } = null!;
     public IList<string> Roles { get; set; } = new List<string>();
 }

@@ -1,5 +1,10 @@
-﻿using Microsoft.AspNetCore.Authorization;
+using JwtWithIdentity_Application.Common.Constants;
+using JwtWithIdentity_Application.Common.Responses;
+using JwtWithIdentity_Domain.Enums;
+using JwtWithIdentity_Persistence.Context;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 
 namespace JwtWithIdentity_Api.Areas.Admin.Controllers;
 
@@ -9,15 +14,98 @@ namespace JwtWithIdentity_Api.Areas.Admin.Controllers;
 [Route("api/admin/dashboard")]
 public class DashboardController : ControllerBase
 {
-    [HttpGet]
-    public IActionResult GetOverview()
+    private readonly AppDbContext _context;
+
+    public DashboardController(AppDbContext context)
     {
-        return Ok(new
+        _context = context;
+    }
+
+    [HttpGet]
+    [HttpGet("overview")]
+    public async Task<IActionResult> GetOverview()
+    {
+        var recentUsers = await _context.Users
+            .AsNoTracking()
+            .OrderByDescending(user => user.CreatedAt)
+            .Take(5)
+            .Select(user => new
+            {
+                user.Id,
+                FullName = (user.Name + " " + user.Surname).Trim(),
+                user.Email,
+                user.AvatarUrl,
+                Status = user.Status.ToString(),
+                VerificationStatus = user.VerificationStatus.ToString(),
+                RegisteredAt = user.CreatedAt
+            })
+            .ToListAsync();
+
+        var recentUserIds = recentUsers.Select(user => user.Id).ToList();
+
+        var rolePairs = await (from userRole in _context.UserRoles.AsNoTracking()
+                               join role in _context.Roles.AsNoTracking() on userRole.RoleId equals role.Id
+                               where recentUserIds.Contains(userRole.UserId)
+                               select new
+                               {
+                                   userRole.UserId,
+                                   RoleName = role.Name
+                               })
+            .ToListAsync();
+
+        var rolesByUserId = rolePairs
+            .GroupBy(item => item.UserId)
+            .ToDictionary(
+                group => group.Key,
+                group => group.Any(item => string.Equals(item.RoleName, RoleConstants.Admin, StringComparison.OrdinalIgnoreCase))
+                    ? RoleConstants.Admin
+                    : RoleConstants.Member);
+
+        var recentJobs = await _context.JobPosts
+            .AsNoTracking()
+            .Include(job => job.Category)
+            .Include(job => job.User)
+            .OrderByDescending(job => job.CreatedAt)
+            .Take(5)
+            .Select(job => new
+            {
+                job.Id,
+                job.Title,
+                CategoryName = job.Category.Name,
+                OwnerName = (job.User.Name + " " + job.User.Surname).Trim(),
+                Status = job.Status.ToString(),
+                job.CoverImageUrl,
+                job.CreatedAt
+            })
+            .ToListAsync();
+
+        var payload = new
         {
-            totalUsers = 0,
-            totalFreelancers = 0,
-            totalJobs = 0,
-            activeCategories = 0
-        });
+            Totals = new
+            {
+                Users = await _context.Users.CountAsync(),
+                VerifiedUsers = await _context.Users.CountAsync(user => user.VerificationStatus == UserVerificationStatus.Verified),
+                PendingVerification = await _context.Users.CountAsync(user => user.VerificationStatus == UserVerificationStatus.Pending),
+                Jobs = await _context.JobPosts.CountAsync(job => !job.IsDeleted),
+                ActiveCategories = await _context.Categories.CountAsync(category => !category.IsDeleted && category.Status == CategoryStatus.Active),
+                FeaturedTalent = await _context.TalentProfiles.CountAsync(talent => !talent.IsDeleted && talent.Status == TalentStatus.Active && talent.IsFeatured),
+                ActivePackages = await _context.PricingPackages.CountAsync(package => !package.IsDeleted && package.Status == PackageStatus.Active),
+                MediaItems = await _context.JobPostMedias.CountAsync(media => !media.IsDeleted)
+            },
+            RecentJobs = recentJobs,
+            RecentUsers = recentUsers.Select(user => new
+            {
+                user.Id,
+                user.FullName,
+                user.Email,
+                user.AvatarUrl,
+                Role = rolesByUserId.TryGetValue(user.Id, out var role) ? role : RoleConstants.Member,
+                user.Status,
+                user.VerificationStatus,
+                user.RegisteredAt
+            }).ToList()
+        };
+
+        return Ok(ApiResponse<object>.Succeed(payload));
     }
 }
