@@ -1,4 +1,5 @@
-﻿using System.Security.Claims;
+using System.Security.Claims;
+using System.Text;
 using JwtWithIdentity_Application.DTOs.Auth;
 using JwtWithIdentity_Application.Interfaces.Notifications;
 using JwtWithIdentity_Application.Interfaces.Services.Auth;
@@ -7,6 +8,7 @@ using JwtWithIdentity_Domain.Enums;
 using JwtWithIdentity_Persistence.Context;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.EntityFrameworkCore;
 
 namespace JwtWithIdentity_Infrastructure.Services.Identity;
@@ -189,6 +191,83 @@ public class AuthService : IAuthService
         };
     }
 
+    public async Task<ForgotPasswordResponseDto> ForgotPasswordAsync(ForgotPasswordRequestDto request)
+    {
+        if (string.IsNullOrWhiteSpace(request.Email))
+            throw new InvalidOperationException("Email is required.");
+
+        var normalizedEmail = request.Email.Trim();
+        var successMessage = "If an account exists for this email, a verification code has been sent.";
+        var user = await _userManager.FindByEmailAsync(normalizedEmail);
+
+        if (user is not null && !string.IsNullOrWhiteSpace(user.Email))
+        {
+            var token = await _userManager.GeneratePasswordResetTokenAsync(user);
+            var encodedToken = WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(token));
+            var fullName = $"{user.Name} {user.Surname}".Trim();
+
+            await _notificationService.SendPasswordResetCodeAsync(user.Email, fullName, encodedToken);
+        }
+
+        return new ForgotPasswordResponseDto
+        {
+            Email = normalizedEmail,
+            Message = successMessage
+        };
+    }
+
+    public async Task<ResetPasswordResponseDto> ResetPasswordAsync(ResetPasswordRequestDto request)
+    {
+        if (string.IsNullOrWhiteSpace(request.Email))
+            throw new InvalidOperationException("Email is required.");
+
+        if (string.IsNullOrWhiteSpace(request.Code))
+            throw new InvalidOperationException("Verification code is required.");
+
+        if (string.IsNullOrWhiteSpace(request.Password))
+            throw new InvalidOperationException("Password is required.");
+
+        if (request.Password != request.ConfirmPassword)
+            throw new InvalidOperationException("Password and ConfirmPassword do not match.");
+
+        var user = await _userManager.FindByEmailAsync(request.Email.Trim());
+        if (user is null)
+            throw new InvalidOperationException("Invalid email or verification code.");
+
+        string decodedToken;
+
+        try
+        {
+            decodedToken = Encoding.UTF8.GetString(WebEncoders.Base64UrlDecode(request.Code.Trim()));
+        }
+        catch
+        {
+            throw new InvalidOperationException("Invalid email or verification code.");
+        }
+
+        var resetResult = await _userManager.ResetPasswordAsync(user, decodedToken, request.Password);
+
+        if (!resetResult.Succeeded)
+        {
+            var errors = string.Join(" | ", resetResult.Errors.Select(x => x.Description));
+            throw new InvalidOperationException(errors);
+        }
+
+        await _userManager.UpdateSecurityStampAsync(user);
+        await RevokeActiveRefreshTokensAsync(user.Id);
+
+        if (!string.IsNullOrWhiteSpace(user.Email))
+        {
+            var fullName = $"{user.Name} {user.Surname}".Trim();
+            await _notificationService.SendPasswordChangedAsync(user.Email, fullName, DateTime.UtcNow);
+        }
+
+        return new ResetPasswordResponseDto
+        {
+            Message = "Password reset completed successfully."
+        };
+    }
+
     public async Task<AuthResponseDto> RefreshTokenAsync(RefreshTokenRequestDto request)
     {
         var principal = _tokenService.GetPrincipalFromExpiredToken(request.AccessToken);
@@ -285,5 +364,23 @@ public class AuthService : IAuthService
             Status = user.Status.ToString(),
             Roles = roles
         };
+    }
+
+    private async Task RevokeActiveRefreshTokensAsync(string userId)
+    {
+        var activeTokens = await _context.RefreshTokens
+            .Where(x => x.UserId == userId && !x.IsRevoked)
+            .ToListAsync();
+
+        if (!activeTokens.Any())
+            return;
+
+        foreach (var token in activeTokens)
+        {
+            token.IsRevoked = true;
+            token.RevokedAt = DateTime.UtcNow;
+        }
+
+        await _context.SaveChangesAsync();
     }
 }

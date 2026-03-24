@@ -3,6 +3,7 @@
 public interface INotificationService
 {
     Task SendEmailConfirmationAsync(string toEmail, string fullName, string confirmationLink);
+    Task SendPasswordResetCodeAsync(string toEmail, string fullName, string resetCode);
     Task SendPasswordResetLinkAsync(string toEmail, string fullName, string resetLink);
     Task SendPasswordChangedAsync(string toEmail, string fullName, DateTime changedAtUtc);
     Task SendLoginAlertAsync(string toEmail, string fullName, string? ipAddress, string? userAgent, DateTime occurredAtUtc);

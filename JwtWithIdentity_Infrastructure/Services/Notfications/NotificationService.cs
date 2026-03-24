@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 using System.Net;
 using JwtWithIdentity_Application.Interfaces.Notifications;
 
@@ -23,6 +23,24 @@ public class NotificationService : INotificationService
             <p>Welcome to our platform. Please confirm your email address to activate your account.</p>
             <p><a href="{confirmationLink}" style="display:inline-block;padding:12px 20px;background:#111;color:#fff;text-decoration:none;border-radius:8px;">Confirm Email</a></p>
             <p>If you did not create this account, you can ignore this email.</p>
+            """);
+
+        return _emailSender.SendAsync(toEmail, subject, body);
+    }
+
+    public Task SendPasswordResetCodeAsync(string toEmail, string fullName, string resetCode)
+    {
+        var subject = "Your password reset code";
+        var body = BuildLayout(
+            "Reset your password",
+            $"""
+            <p>Hi {Encode(fullName)},</p>
+            <p>Use the verification code below to reset your password securely.</p>
+            <div style="margin:20px 0;padding:16px;border:1px dashed #d0d0d0;border-radius:10px;background:#fafafa;text-align:center;">
+                <div style="font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#666;">Verification code</div>
+                <div style="margin-top:8px;font-size:18px;font-weight:700;word-break:break-all;font-family:Consolas,'Courier New',monospace;">{Encode(resetCode)}</div>
+            </div>
+            <p>If you did not request this, you can ignore this email.</p>
             """);
 
         return _emailSender.SendAsync(toEmail, subject, body);

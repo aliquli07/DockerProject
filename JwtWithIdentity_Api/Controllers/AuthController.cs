@@ -1,10 +1,10 @@
-﻿using JwtWithIdentity_Application.Common;
+using System.Security.Claims;
+using JwtWithIdentity_Application.Common;
 using JwtWithIdentity_Application.Common.Responses;
 using JwtWithIdentity_Application.DTOs.Auth;
 using JwtWithIdentity_Application.Interfaces.Services.Auth;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using System.Security.Claims;
 
 namespace JwtWithIdentity_Api.Controllers;
 
@@ -42,6 +42,36 @@ public class AuthController : ControllerBase
         {
             var result = await _authService.LoginAsync(request);
             return Ok(ApiResponse<AuthResponseDto>.Succeed(result, "Login successful."));
+        }
+        catch (Exception ex)
+        {
+            return BadRequest(ApiResponse<string>.Fail(ex.Message));
+        }
+    }
+
+    [HttpPost("forgot-password")]
+    [AllowAnonymous]
+    public async Task<IActionResult> ForgotPassword([FromBody] ForgotPasswordRequestDto request)
+    {
+        try
+        {
+            var result = await _authService.ForgotPasswordAsync(request);
+            return Ok(ApiResponse<ForgotPasswordResponseDto>.Succeed(result, result.Message));
+        }
+        catch (Exception ex)
+        {
+            return BadRequest(ApiResponse<string>.Fail(ex.Message));
+        }
+    }
+
+    [HttpPost("reset-password")]
+    [AllowAnonymous]
+    public async Task<IActionResult> ResetPassword([FromBody] ResetPasswordRequestDto request)
+    {
+        try
+        {
+            var result = await _authService.ResetPasswordAsync(request);
+            return Ok(ApiResponse<ResetPasswordResponseDto>.Succeed(result, result.Message));
         }
         catch (Exception ex)
         {
