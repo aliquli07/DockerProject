@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+	<PropertyGroup>
+		<TargetFramework>net8.0</TargetFramework>
+		<ImplicitUsings>enable</ImplicitUsings>
+		<Nullable>enable</Nullable>
+	</PropertyGroup>
+
+	<ItemGroup>
+	  <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="8.0.0">
+	    <PrivateAssets>all</PrivateAssets>
+	    <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+	  </PackageReference>
+	</ItemGroup>
+
+	<ItemGroup>
+	  <ProjectReference Include="..\FreelanceAze_Backend.Application\FreelanceAze_Backend.Application.csproj" />
+	  <ProjectReference Include="..\FreelanceAze_Backend.Domain\FreelanceAze_Backend.Domain.csproj" />
+	  <ProjectReference Include="..\FreelanceAze_Backend.Persistence\FreelanceAze_Backend.Persistence.csproj" />
+	</ItemGroup>
+
+</Project>

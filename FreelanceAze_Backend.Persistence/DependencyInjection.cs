@@ -1,0 +1,33 @@
+using FreelanceAze_Backend.Application.Interfaces.Repositories;
+using FreelanceAze_Backend.Persistence.Context;
+using FreelanceAze_Backend.Persistence.Repositories;
+using FreelanceAze_Backend.Persistence.unitofwork;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace FreelanceAze_Backend.Persistence;
+
+public static class DependencyInjection
+{
+    public static IServiceCollection AddPersistenceServices(this IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddDbContext<AppDbContext>(options =>
+            options.UseSqlServer(configuration.GetConnectionString("SqlServer")));
+
+        services.AddScoped<IUnitOfWork, UnitOfWork>();
+        services.AddScoped<ICategoryRepository, CategoryRepository>();
+        services.AddScoped<IConversationRepository, ConversationRepository>();
+        services.AddScoped<IMarketplacePortalRepository, MarketplacePortalRepository>();
+        services.AddScoped<IProfileRepository, ProfileRepository>();
+        services.AddScoped<IUserRepository, UserRepository>();
+        services.AddScoped<IAppMediaRepository, AppMediaRepository>();
+        services.AddScoped<IJobRepository, JobRepository>();
+        services.AddScoped<IPricingRepository, PricingRepository>();
+        services.AddScoped<ITalentRepository, TalentRepository>();
+        services.AddScoped<IVerificationRepository, VerificationRepository>();
+        services.AddScoped<IWorkspaceTaskRepository, WorkspaceTaskRepository>();
+
+        return services;
+    }
+}
