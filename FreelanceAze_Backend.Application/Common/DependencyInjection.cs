@@ -32,6 +32,9 @@ public static class DependencyInjection
         services.AddScoped<IJobService, JobService>();
         services.AddScoped<IUserService, UserService>();
         services.AddScoped<IAppMediaService, AppMediaService>();
+        services.AddScoped<MarketplaceContentQueryService>();
+        services.AddScoped<MarketplaceTaskDetailService>();
+        services.AddScoped<MarketplaceTaskInteractionService>();
         services.AddScoped<IMarketplaceContentService, MarketplaceContentService>();
         services.AddScoped<IPricingService, PricingService>();
         services.AddScoped<IProfileService, ProfileService>();

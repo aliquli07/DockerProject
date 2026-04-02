@@ -164,6 +164,7 @@ public class TaskDetailDto
     public List<TaskOwnerTaskDto> OwnerTasks { get; set; } = new();
     public string Avatar { get; set; } = string.Empty;
     public TaskReviewSnippetDto Review { get; set; } = new();
+    public List<TaskReviewItemDto> ReviewThread { get; set; } = new();
     public string Name { get; set; } = string.Empty;
     public string Role { get; set; } = string.Empty;
     public string HourlyRate { get; set; } = string.Empty;
@@ -216,6 +217,19 @@ public class TaskReviewSnippetDto
     public decimal Score { get; set; }
     public string TimeAgo { get; set; } = string.Empty;
     public string Text { get; set; } = string.Empty;
+}
+
+public class TaskReviewItemDto
+{
+    public Guid Id { get; set; }
+    public string Author { get; set; } = string.Empty;
+    public string Project { get; set; } = string.Empty;
+    public string Role { get; set; } = string.Empty;
+    public int Rating { get; set; }
+    public string Status { get; set; } = string.Empty;
+    public string CreatedAt { get; set; } = string.Empty;
+    public string Comment { get; set; } = string.Empty;
+    public List<TaskReviewItemDto> Replies { get; set; } = new();
 }
 
 public class TaskContactDto

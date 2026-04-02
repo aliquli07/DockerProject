@@ -6,65 +6,40 @@ using Microsoft.EntityFrameworkCore;
 
 namespace FreelanceAze_Backend.Persistence.Repositories;
 
-public class WorkspaceTaskRepository : IWorkspaceTaskRepository
+public class WorkspaceTaskRepository(AppDbContext context)
+    : GenericWriteRepository<JobPost>(context), IWorkspaceTaskRepository
 {
-    private readonly AppDbContext _context;
-
-    public WorkspaceTaskRepository(AppDbContext context)
-    {
-        _context = context;
-    }
-
-    public async Task<List<Category>> GetActiveCategoriesAsync()
-    {
-        return await _context.Categories
-            .AsNoTracking()
-            .Where(category => !category.IsDeleted && category.Status == CategoryStatus.Active)
+    public Task<List<Category>> GetActiveCategoriesAsync() =>
+        ActiveQuery<Category>(asNoTracking: true)
+            .Where(category => category.Status == CategoryStatus.Active)
             .OrderBy(category => category.Name)
             .ToListAsync();
-    }
 
     public async Task<Category?> GetActiveCategoryByNameAsync(string categoryName)
     {
         var normalizedCategoryName = categoryName.Trim().ToLowerInvariant();
 
-        return await _context.Categories
+        return await ActiveQuery<Category>()
             .FirstOrDefaultAsync(category =>
-                !category.IsDeleted &&
                 category.Status == CategoryStatus.Active &&
                 category.Name.ToLower() == normalizedCategoryName);
     }
 
-    public async Task<AppUser?> GetUserByIdAsync(string userId)
-    {
-        return await _context.Users
-            .AsNoTracking()
+    public Task<AppUser?> GetUserByIdAsync(string userId) =>
+        Query<AppUser>(asNoTracking: true)
             .FirstOrDefaultAsync(user => user.Id == userId);
-    }
 
-    public async Task<AppUser?> GetUserByIdForUpdateAsync(string userId)
-    {
-        return await _context.Users
+    public Task<AppUser?> GetUserByIdForUpdateAsync(string userId) =>
+        Query<AppUser>()
             .FirstOrDefaultAsync(user => user.Id == userId);
-    }
 
-    public async Task<int> CountActiveVisibleJobsAsync(string userId, DateTime utcNow)
-    {
-        return await _context.JobPosts.CountAsync(job =>
-            !job.IsDeleted &&
+    public Task<int> CountActiveVisibleJobsAsync(string userId, DateTime utcNow) =>
+        ActiveQuery()
+            .CountAsync(job =>
             job.UserId == userId &&
             job.Status == JobStatus.Active &&
             job.Visibility == JobVisibility.Visible &&
             (!job.ExpiresAt.HasValue || job.ExpiresAt > utcNow));
-    }
 
-    public async Task AddAsync(JobPost jobPost)
-    {
-        await _context.JobPosts.AddAsync(jobPost);
-    }
-
-    public void UpdateUser(AppUser user)
-    {
-        _context.Users.Update(user);
-    }
+    public void UpdateUser(AppUser user) => UpdateEntity(user);
 }

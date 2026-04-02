@@ -15,10 +15,14 @@ public static class DependencyInjection
         services.AddDbContext<AppDbContext>(options =>
             options.UseSqlServer(configuration.GetConnectionString("SqlServer")));
 
+        services.AddScoped(typeof(IGenericReadRepository<>), typeof(GenericReadRepository<>));
+        services.AddScoped(typeof(IGenericWriteRepository<>), typeof(GenericWriteRepository<>));
         services.AddScoped<IUnitOfWork, UnitOfWork>();
         services.AddScoped<ICategoryRepository, CategoryRepository>();
         services.AddScoped<IConversationRepository, ConversationRepository>();
-        services.AddScoped<IMarketplacePortalRepository, MarketplacePortalRepository>();
+        services.AddScoped<IMarketplaceCatalogRepository, MarketplaceCatalogRepository>();
+        services.AddScoped<ISavedTalentRepository, SavedTalentRepository>();
+        services.AddScoped<IWorkspacePortalRepository, WorkspacePortalRepository>();
         services.AddScoped<IProfileRepository, ProfileRepository>();
         services.AddScoped<IUserRepository, UserRepository>();
         services.AddScoped<IAppMediaRepository, AppMediaRepository>();

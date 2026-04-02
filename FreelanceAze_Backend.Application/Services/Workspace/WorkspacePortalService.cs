@@ -15,17 +15,17 @@ public class WorkspacePortalService : IWorkspacePortalService
     private static readonly Regex NonAlphaNumericRegex = new("[^a-z0-9]+", RegexOptions.Compiled);
 
     private readonly IUserCredentialService _userCredentialService;
-    private readonly IMarketplacePortalRepository _marketplacePortalRepository;
+    private readonly IWorkspacePortalRepository _workspacePortalRepository;
     private readonly IWorkspaceNotificationRealtimeNotifier _workspaceNotificationRealtimeNotifier;
     private readonly IUnitOfWork _unitOfWork;
 
     public WorkspacePortalService(
-        IMarketplacePortalRepository marketplacePortalRepository,
+        IWorkspacePortalRepository workspacePortalRepository,
         IUnitOfWork unitOfWork,
         IUserCredentialService userCredentialService,
         IWorkspaceNotificationRealtimeNotifier workspaceNotificationRealtimeNotifier)
     {
-        _marketplacePortalRepository = marketplacePortalRepository;
+        _workspacePortalRepository = workspacePortalRepository;
         _unitOfWork = unitOfWork;
         _userCredentialService = userCredentialService;
         _workspaceNotificationRealtimeNotifier = workspaceNotificationRealtimeNotifier;
@@ -33,8 +33,8 @@ public class WorkspacePortalService : IWorkspacePortalService
 
     public async Task<WorkspaceOrdersResponseDto> GetOrdersAsync(string userId, string? search, string? status, string? role, string? sort)
     {
-        var jobs = await _marketplacePortalRepository.GetJobPostsByUserIdAsync(userId);
-        var proposals = await _marketplacePortalRepository.GetWorkspaceProposalsByUserIdAsync(userId);
+        var jobs = await _workspacePortalRepository.GetJobPostsByUserIdAsync(userId);
+        var proposals = await _workspacePortalRepository.GetWorkspaceProposalsByUserIdAsync(userId);
 
         var items = jobs
             .Select(MapOwnerOrder)
@@ -120,12 +120,12 @@ public class WorkspacePortalService : IWorkspacePortalService
 
     public async Task<WorkspaceNotificationDto> MarkNotificationReadAsync(string userId, Guid notificationId)
     {
-        var notification = await _marketplacePortalRepository.GetWorkspaceNotificationByIdAsync(notificationId, userId);
+        var notification = await _workspacePortalRepository.GetWorkspaceNotificationByIdAsync(notificationId, userId);
         if (notification is null)
             throw new KeyNotFoundException("Notification was not found.");
 
         notification.IsRead = true;
-        _marketplacePortalRepository.UpdateWorkspaceNotification(notification);
+        _workspacePortalRepository.UpdateWorkspaceNotification(notification);
         await _unitOfWork.CommitAsync();
         await _workspaceNotificationRealtimeNotifier.NotifyNotificationsChangedAsync(userId);
 
@@ -134,17 +134,17 @@ public class WorkspacePortalService : IWorkspacePortalService
 
     public async Task MarkAllNotificationsReadAsync(string userId)
     {
-        var notifications = await _marketplacePortalRepository.GetWorkspaceNotificationsByUserIdAsync(userId);
+        var notifications = await _workspacePortalRepository.GetWorkspaceNotificationsByUserIdAsync(userId);
         var hasUnreadNotifications = notifications.Any(item => !item.IsRead);
 
         foreach (var notification in notifications.Where(item => !item.IsRead))
         {
-            var trackedNotification = await _marketplacePortalRepository.GetWorkspaceNotificationByIdAsync(notification.Id, userId);
+            var trackedNotification = await _workspacePortalRepository.GetWorkspaceNotificationByIdAsync(notification.Id, userId);
             if (trackedNotification is null)
                 continue;
 
             trackedNotification.IsRead = true;
-            _marketplacePortalRepository.UpdateWorkspaceNotification(trackedNotification);
+            _workspacePortalRepository.UpdateWorkspaceNotification(trackedNotification);
         }
 
         await _unitOfWork.CommitAsync();
@@ -157,7 +157,7 @@ public class WorkspacePortalService : IWorkspacePortalService
 
     public async Task<WalletSummaryDto> GetWalletSummaryAsync(string userId)
     {
-        var transactions = await _marketplacePortalRepository.GetWalletTransactionsByUserIdAsync(userId);
+        var transactions = await _workspacePortalRepository.GetWalletTransactionsByUserIdAsync(userId);
 
         var available = transactions
             .Where(transaction => transaction.Status == "completed")
@@ -187,7 +187,7 @@ public class WorkspacePortalService : IWorkspacePortalService
 
     public async Task<List<WalletTransactionDto>> GetTransactionsAsync(string userId, string? type, string? status)
     {
-        var transactions = await _marketplacePortalRepository.GetWalletTransactionsByUserIdAsync(userId);
+        var transactions = await _workspacePortalRepository.GetWalletTransactionsByUserIdAsync(userId);
         var normalizedType = NormalizeFilter(type);
         var normalizedStatus = NormalizeFilter(status);
 
@@ -214,7 +214,7 @@ public class WorkspacePortalService : IWorkspacePortalService
             Method = "Manual review"
         };
 
-        await _marketplacePortalRepository.AddWalletTransactionAsync(transaction);
+        await _workspacePortalRepository.AddWalletTransactionAsync(transaction);
         await _unitOfWork.CommitAsync();
 
         var notification = new WorkspaceNotification
@@ -225,7 +225,7 @@ public class WorkspacePortalService : IWorkspacePortalService
             Message = $"Your payout request for {FormatMoney(amount)} is now under review."
         };
 
-        await _marketplacePortalRepository.AddWorkspaceNotificationAsync(notification);
+        await _workspacePortalRepository.AddWorkspaceNotificationAsync(notification);
         await _unitOfWork.CommitAsync();
         await _workspaceNotificationRealtimeNotifier.NotifyNotificationsChangedAsync(userId);
 
@@ -239,6 +239,8 @@ public class WorkspacePortalService : IWorkspacePortalService
         var normalizedRating = NormalizeFilter(rating);
 
         var items = reviews
+            .OrderByDescending(review => review.Status.Equals("featured", StringComparison.OrdinalIgnoreCase))
+            .ThenByDescending(review => review.CreatedAt)
             .Select(MapReview)
             .Where(review => normalizedRole == "all" || review.Role == normalizedRole)
             .Where(review => normalizedRating == "all" || review.Rating.ToString() == normalizedRating)
@@ -261,7 +263,7 @@ public class WorkspacePortalService : IWorkspacePortalService
 
     public async Task<WorkspaceReviewDto> ToggleFeaturedAsync(string userId, Guid reviewId)
     {
-        var review = await _marketplacePortalRepository.GetWorkspaceReviewByIdAsync(reviewId, userId);
+        var review = await _workspacePortalRepository.GetWorkspaceReviewByIdAsync(reviewId, userId);
         if (review is null)
             throw new KeyNotFoundException("Review was not found.");
 
@@ -269,7 +271,7 @@ public class WorkspacePortalService : IWorkspacePortalService
             ? "visible"
             : "featured";
 
-        _marketplacePortalRepository.UpdateWorkspaceReview(review);
+        _workspacePortalRepository.UpdateWorkspaceReview(review);
         await _unitOfWork.CommitAsync();
 
         return MapReview(review);
@@ -300,7 +302,7 @@ public class WorkspacePortalService : IWorkspacePortalService
             preference.SessionLock = request.SessionLock.Value;
         }
 
-        _marketplacePortalRepository.UpdateUserSecurityPreference(preference);
+        _workspacePortalRepository.UpdateUserSecurityPreference(preference);
         await _unitOfWork.CommitAsync();
 
         return MapSecurity(preference);
@@ -308,7 +310,7 @@ public class WorkspacePortalService : IWorkspacePortalService
 
     public async Task<List<SecuritySessionDto>> GetSecuritySessionsAsync(string userId)
     {
-        var tokens = await _marketplacePortalRepository.GetRefreshTokensByUserIdAsync(userId);
+        var tokens = await _workspacePortalRepository.GetRefreshTokensByUserIdAsync(userId);
 
         return tokens
             .OrderByDescending(token => token.CreatedAt)
@@ -326,13 +328,13 @@ public class WorkspacePortalService : IWorkspacePortalService
 
     public async Task RevokeSessionAsync(string userId, Guid sessionId)
     {
-        var token = await _marketplacePortalRepository.GetRefreshTokenByIdForUserAsync(sessionId, userId);
+        var token = await _workspacePortalRepository.GetRefreshTokenByIdForUserAsync(sessionId, userId);
         if (token is null)
             throw new KeyNotFoundException("Session was not found.");
 
         token.IsRevoked = true;
         token.RevokedAt = DateTime.UtcNow;
-        _marketplacePortalRepository.UpdateRefreshToken(token);
+        _workspacePortalRepository.UpdateRefreshToken(token);
         await _unitOfWork.CommitAsync();
         await _workspaceNotificationRealtimeNotifier.NotifyNotificationsChangedAsync(userId);
     }
@@ -350,7 +352,7 @@ public class WorkspacePortalService : IWorkspacePortalService
 
         await _userCredentialService.ChangePasswordAsync(userId, request.CurrentPassword, request.NewPassword);
 
-        await _marketplacePortalRepository.AddWorkspaceNotificationAsync(new WorkspaceNotification
+        await _workspacePortalRepository.AddWorkspaceNotificationAsync(new WorkspaceNotification
         {
             UserId = userId,
             Type = "security",
@@ -363,14 +365,14 @@ public class WorkspacePortalService : IWorkspacePortalService
 
     private async Task<List<WorkspaceNotification>> EnsureNotificationsAsync(string userId)
     {
-        var notifications = await _marketplacePortalRepository.GetWorkspaceNotificationsByUserIdAsync(userId);
+        var notifications = await _workspacePortalRepository.GetWorkspaceNotificationsByUserIdAsync(userId);
         if (notifications.Count > 0)
             return notifications;
 
-        var user = await _marketplacePortalRepository.GetUserByIdAsync(userId)
+        var user = await _workspacePortalRepository.GetUserByIdAsync(userId)
             ?? throw new KeyNotFoundException("User not found.");
 
-        var jobs = await _marketplacePortalRepository.GetJobPostsByUserIdAsync(userId);
+        var jobs = await _workspacePortalRepository.GetJobPostsByUserIdAsync(userId);
 
         var seedNotifications = new List<WorkspaceNotification>
         {
@@ -405,50 +407,24 @@ public class WorkspacePortalService : IWorkspacePortalService
 
         foreach (var notification in seedNotifications)
         {
-            await _marketplacePortalRepository.AddWorkspaceNotificationAsync(notification);
+            await _workspacePortalRepository.AddWorkspaceNotificationAsync(notification);
         }
 
         await _unitOfWork.CommitAsync();
         await _workspaceNotificationRealtimeNotifier.NotifyNotificationsChangedAsync(userId);
-        return await _marketplacePortalRepository.GetWorkspaceNotificationsByUserIdAsync(userId);
+        return await _workspacePortalRepository.GetWorkspaceNotificationsByUserIdAsync(userId);
     }
 
     private async Task<List<WorkspaceReview>> EnsureReviewsAsync(string userId)
     {
-        var reviews = await _marketplacePortalRepository.GetWorkspaceReviewsByUserIdAsync(userId);
-        if (reviews.Count > 0)
-            return reviews;
-
-        var user = await _marketplacePortalRepository.GetUserByIdAsync(userId)
-            ?? throw new KeyNotFoundException("User not found.");
-
-        var jobs = await _marketplacePortalRepository.GetJobPostsByUserIdAsync(userId);
-
-        if (user.VerificationStatus == UserVerificationStatus.Verified || jobs.Count > 0)
-        {
-            await _marketplacePortalRepository.AddWorkspaceReviewAsync(new WorkspaceReview
-            {
-                UserId = userId,
-                Author = "Recent collaborator",
-                Project = jobs.FirstOrDefault()?.Title ?? "Initial collaboration",
-                Role = "received",
-                Rating = 5,
-                Status = "visible",
-                Comment = "Communication was clear and the delivery flow stayed organized from start to finish."
-            });
-
-            await _unitOfWork.CommitAsync();
-            return await _marketplacePortalRepository.GetWorkspaceReviewsByUserIdAsync(userId);
-        }
-
-        return reviews;
+        return await _workspacePortalRepository.GetWorkspaceReviewsByUserIdAsync(userId);
     }
 
     private async Task<UserSecurityPreference> EnsureSecurityPreferenceAsync(string userId, bool trackForUpdate = false)
     {
         var preference = trackForUpdate
-            ? await _marketplacePortalRepository.GetUserSecurityPreferenceForUpdateAsync(userId)
-            : await _marketplacePortalRepository.GetUserSecurityPreferenceByUserIdAsync(userId);
+            ? await _workspacePortalRepository.GetUserSecurityPreferenceForUpdateAsync(userId)
+            : await _workspacePortalRepository.GetUserSecurityPreferenceByUserIdAsync(userId);
 
         if (preference is not null)
             return preference;
@@ -461,12 +437,12 @@ public class WorkspacePortalService : IWorkspacePortalService
             SessionLock = false
         };
 
-        await _marketplacePortalRepository.AddUserSecurityPreferenceAsync(createdPreference);
+        await _workspacePortalRepository.AddUserSecurityPreferenceAsync(createdPreference);
         await _unitOfWork.CommitAsync();
 
         return trackForUpdate
-            ? await _marketplacePortalRepository.GetUserSecurityPreferenceForUpdateAsync(userId) ?? createdPreference
-            : await _marketplacePortalRepository.GetUserSecurityPreferenceByUserIdAsync(userId) ?? createdPreference;
+            ? await _workspacePortalRepository.GetUserSecurityPreferenceForUpdateAsync(userId) ?? createdPreference
+            : await _workspacePortalRepository.GetUserSecurityPreferenceByUserIdAsync(userId) ?? createdPreference;
     }
 
     private static WorkspaceOrderItemDto MapOwnerOrder(JobPost job)

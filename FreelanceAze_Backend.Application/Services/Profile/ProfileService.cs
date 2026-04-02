@@ -13,20 +13,23 @@ namespace FreelanceAze_Backend.Application.Services.Profile;
 public class ProfileService : IProfileService
 {
     private readonly IConversationRepository _conversationRepository;
-    private readonly IMarketplacePortalRepository _marketplacePortalRepository;
     private readonly IProfileRepository _profileRepository;
+    private readonly ISavedTalentRepository _savedTalentRepository;
+    private readonly IWorkspacePortalRepository _workspacePortalRepository;
     private readonly IWorkspaceNotificationRealtimeNotifier _workspaceNotificationRealtimeNotifier;
     private readonly IUnitOfWork _unitOfWork;
 
     public ProfileService(
         IProfileRepository profileRepository,
-        IMarketplacePortalRepository marketplacePortalRepository,
+        IWorkspacePortalRepository workspacePortalRepository,
+        ISavedTalentRepository savedTalentRepository,
         IConversationRepository conversationRepository,
         IUnitOfWork unitOfWork,
         IWorkspaceNotificationRealtimeNotifier workspaceNotificationRealtimeNotifier)
     {
         _profileRepository = profileRepository;
-        _marketplacePortalRepository = marketplacePortalRepository;
+        _workspacePortalRepository = workspacePortalRepository;
+        _savedTalentRepository = savedTalentRepository;
         _conversationRepository = conversationRepository;
         _unitOfWork = unitOfWork;
         _workspaceNotificationRealtimeNotifier = workspaceNotificationRealtimeNotifier;
@@ -69,10 +72,10 @@ public class ProfileService : IProfileService
             throw new KeyNotFoundException("User not found.");
 
         var nowUtc = DateTime.UtcNow;
-        var jobs = await _marketplacePortalRepository.GetJobPostsByUserIdAsync(userId);
-        var savedItems = await _marketplacePortalRepository.GetSavedTalentProfilesByUserIdAsync(userId);
-        var walletTransactions = await _marketplacePortalRepository.GetWalletTransactionsByUserIdAsync(userId);
-        var reviews = await _marketplacePortalRepository.GetWorkspaceReviewsByUserIdAsync(userId);
+        var jobs = await _workspacePortalRepository.GetJobPostsByUserIdAsync(userId);
+        var savedItems = await _savedTalentRepository.GetSavedTalentProfilesByUserIdAsync(userId);
+        var walletTransactions = await _workspacePortalRepository.GetWalletTransactionsByUserIdAsync(userId);
+        var reviews = await _workspacePortalRepository.GetWorkspaceReviewsByUserIdAsync(userId);
         var conversations = await _conversationRepository.GetByUserIdAsync(userId);
 
         var rating = reviews.Count == 0
@@ -122,7 +125,7 @@ public class ProfileService : IProfileService
     public async Task<List<ProfileTaskItemDto>> GetTasksAsync(string userId)
     {
         var nowUtc = DateTime.UtcNow;
-        var jobs = await _marketplacePortalRepository.GetJobPostsByUserIdAsync(userId);
+        var jobs = await _workspacePortalRepository.GetJobPostsByUserIdAsync(userId);
 
         return jobs
             .OrderByDescending(job => job.UpdatedAt ?? job.CreatedAt)
@@ -139,7 +142,7 @@ public class ProfileService : IProfileService
     public async Task<List<ProfileListingItemDto>> GetListingsAsync(string userId)
     {
         var nowUtc = DateTime.UtcNow;
-        var jobs = await _marketplacePortalRepository.GetJobPostsByUserIdAsync(userId);
+        var jobs = await _workspacePortalRepository.GetJobPostsByUserIdAsync(userId);
 
         return jobs
             .OrderByDescending(job => job.UpdatedAt ?? job.CreatedAt)
@@ -149,7 +152,7 @@ public class ProfileService : IProfileService
 
     public async Task<ProfileListingItemDto> UpdateListingStatusAsync(string userId, Guid listingId, string status)
     {
-        var job = await _marketplacePortalRepository.GetJobPostByIdForUserAsync(listingId, userId);
+        var job = await _workspacePortalRepository.GetJobPostByIdForUserAsync(listingId, userId);
         if (job is null)
             throw new KeyNotFoundException("Listing was not found.");
 
@@ -169,7 +172,7 @@ public class ProfileService : IProfileService
 
             if (!alreadyActiveVisible && policy.MaxActivePublishedJobs.HasValue)
             {
-                var activeVisibleJobs = await _marketplacePortalRepository.CountActiveVisibleJobPostsByUserAsync(userId, nowUtc);
+                var activeVisibleJobs = await _workspacePortalRepository.CountActiveVisibleJobPostsByUserAsync(userId, nowUtc);
                 if (activeVisibleJobs >= policy.MaxActivePublishedJobs.Value)
                 {
                     throw new InvalidOperationException(
@@ -181,7 +184,7 @@ public class ProfileService : IProfileService
         }
 
         ApplyListingStatus(job, status);
-        _marketplacePortalRepository.UpdateJobPost(job);
+        _workspacePortalRepository.UpdateJobPost(job);
         await _unitOfWork.CommitAsync();
 
         return MapListing(job, nowUtc);
@@ -189,7 +192,7 @@ public class ProfileService : IProfileService
 
     public async Task<List<ProfileProposalItemDto>> GetProposalsAsync(string userId)
     {
-        var proposals = await _marketplacePortalRepository.GetWorkspaceProposalsByUserIdAsync(userId);
+        var proposals = await _workspacePortalRepository.GetWorkspaceProposalsByUserIdAsync(userId);
 
         return proposals
             .OrderByDescending(proposal => proposal.CreatedAt)
@@ -207,12 +210,12 @@ public class ProfileService : IProfileService
 
     public async Task<ProfileProposalItemDto> UpdateProposalStatusAsync(string userId, Guid proposalId, string status)
     {
-        var proposal = await _marketplacePortalRepository.GetWorkspaceProposalByIdAsync(proposalId, userId);
+        var proposal = await _workspacePortalRepository.GetWorkspaceProposalByIdAsync(proposalId, userId);
         if (proposal is null)
             throw new KeyNotFoundException("Proposal was not found.");
 
         proposal.Status = NormalizeProposalStatus(status);
-        _marketplacePortalRepository.UpdateWorkspaceProposal(proposal);
+        _workspacePortalRepository.UpdateWorkspaceProposal(proposal);
         await _unitOfWork.CommitAsync();
 
         return new ProfileProposalItemDto
@@ -228,7 +231,7 @@ public class ProfileService : IProfileService
 
     public async Task<List<ProfileReviewItemDto>> GetReviewsAsync(string userId)
     {
-        var reviews = await _marketplacePortalRepository.GetWorkspaceReviewsByUserIdAsync(userId);
+        var reviews = await _workspacePortalRepository.GetWorkspaceReviewsByUserIdAsync(userId);
 
         return reviews
             .OrderByDescending(review => review.CreatedAt)
@@ -236,8 +239,12 @@ public class ProfileService : IProfileService
             {
                 Id = review.Id,
                 Author = review.Author,
+                Project = review.Project,
+                Role = review.Role,
                 Rating = review.Rating,
+                Status = review.Status,
                 Comment = review.Comment,
+                CreatedAt = FormatDate(review.CreatedAt),
                 TimeAgo = FormatDate(review.CreatedAt)
             })
             .ToList();
@@ -245,7 +252,7 @@ public class ProfileService : IProfileService
 
     public async Task<List<ProfileSavedItemDto>> GetSavedItemsAsync(string userId)
     {
-        var savedItems = await _marketplacePortalRepository.GetSavedTalentProfilesByUserIdAsync(userId);
+        var savedItems = await _savedTalentRepository.GetSavedTalentProfilesByUserIdAsync(userId);
 
         return savedItems
             .Select(savedItem => new ProfileSavedItemDto
@@ -264,17 +271,17 @@ public class ProfileService : IProfileService
 
     public async Task RemoveSavedItemAsync(string userId, Guid savedItemId)
     {
-        var savedItem = await _marketplacePortalRepository.GetSavedTalentProfileByIdAsync(savedItemId, userId);
+        var savedItem = await _savedTalentRepository.GetSavedTalentProfileByIdAsync(savedItemId, userId);
         if (savedItem is null)
             throw new KeyNotFoundException("Saved item was not found.");
 
-        _marketplacePortalRepository.RemoveSavedTalentProfile(savedItem);
+        _savedTalentRepository.RemoveSavedTalentProfile(savedItem);
         await _unitOfWork.CommitAsync();
     }
 
     public async Task<List<ProfileNotificationItemDto>> GetNotificationsAsync(string userId)
     {
-        var notifications = await _marketplacePortalRepository.GetWorkspaceNotificationsByUserIdAsync(userId);
+        var notifications = await _workspacePortalRepository.GetWorkspaceNotificationsByUserIdAsync(userId);
 
         return notifications
             .OrderByDescending(notification => notification.CreatedAt)
@@ -290,12 +297,12 @@ public class ProfileService : IProfileService
 
     public async Task<ProfileNotificationItemDto> MarkNotificationReadAsync(string userId, Guid notificationId)
     {
-        var notification = await _marketplacePortalRepository.GetWorkspaceNotificationByIdAsync(notificationId, userId);
+        var notification = await _workspacePortalRepository.GetWorkspaceNotificationByIdAsync(notificationId, userId);
         if (notification is null)
             throw new KeyNotFoundException("Notification was not found.");
 
         notification.IsRead = true;
-        _marketplacePortalRepository.UpdateWorkspaceNotification(notification);
+        _workspacePortalRepository.UpdateWorkspaceNotification(notification);
         await _unitOfWork.CommitAsync();
         await _workspaceNotificationRealtimeNotifier.NotifyNotificationsChangedAsync(userId);
 

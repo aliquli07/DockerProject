@@ -5,81 +5,39 @@ using Microsoft.EntityFrameworkCore;
 
 namespace FreelanceAze_Backend.Persistence.Repositories;
 
-public class ConversationRepository : IConversationRepository
+public class ConversationRepository(AppDbContext context)
+    : GenericWriteRepository<Conversation>(context), IConversationRepository
 {
-    private readonly AppDbContext _context;
-
-    public ConversationRepository(AppDbContext context)
-    {
-        _context = context;
-    }
-
-    public async Task<List<Conversation>> GetByUserIdAsync(string userId)
-    {
-        return await _context.Conversations
-            .AsNoTracking()
-            .Include(conversation => conversation.UserOne)
-            .Include(conversation => conversation.UserTwo)
-            .Include(conversation => conversation.Messages.Where(message => !message.IsDeleted))
-                .ThenInclude(message => message.SenderUser)
+    public Task<List<Conversation>> GetByUserIdAsync(string userId) =>
+        ConversationQuery(asNoTracking: true)
             .Where(conversation =>
-                !conversation.IsDeleted &&
                 (conversation.UserOneId == userId || conversation.UserTwoId == userId))
             .ToListAsync();
-    }
 
-    public async Task<Conversation?> GetByIdForUserAsync(Guid conversationId, string userId)
-    {
-        return await _context.Conversations
-            .AsNoTracking()
-            .Include(conversation => conversation.UserOne)
-            .Include(conversation => conversation.UserTwo)
-            .Include(conversation => conversation.Messages.Where(message => !message.IsDeleted))
-                .ThenInclude(message => message.SenderUser)
+    public Task<Conversation?> GetByIdForUserAsync(Guid conversationId, string userId) =>
+        ConversationQuery(asNoTracking: true)
             .FirstOrDefaultAsync(conversation =>
-                !conversation.IsDeleted &&
                 conversation.Id == conversationId &&
                 (conversation.UserOneId == userId || conversation.UserTwoId == userId));
-    }
 
-    public async Task<Conversation?> GetByParticipantPairAsync(string firstUserId, string secondUserId)
-    {
-        return await _context.Conversations
-            .Include(conversation => conversation.UserOne)
-            .Include(conversation => conversation.UserTwo)
-            .Include(conversation => conversation.Messages.Where(message => !message.IsDeleted))
-                .ThenInclude(message => message.SenderUser)
+    public Task<Conversation?> GetByParticipantPairAsync(string firstUserId, string secondUserId) =>
+        ConversationQuery()
             .FirstOrDefaultAsync(conversation =>
-                !conversation.IsDeleted &&
                 ((conversation.UserOneId == firstUserId && conversation.UserTwoId == secondUserId) ||
                  (conversation.UserOneId == secondUserId && conversation.UserTwoId == firstUserId)));
-    }
 
-    public async Task<Conversation?> GetForUpdateAsync(Guid conversationId, string userId)
-    {
-        return await _context.Conversations
+    public Task<Conversation?> GetForUpdateAsync(Guid conversationId, string userId) =>
+        ConversationQuery()
+            .FirstOrDefaultAsync(conversation =>
+                conversation.Id == conversationId &&
+                (conversation.UserOneId == userId || conversation.UserTwoId == userId));
+
+    public Task AddMessageAsync(ConversationMessage message) => AddEntityAsync(message);
+
+    private IQueryable<Conversation> ConversationQuery(bool asNoTracking = false) =>
+        ActiveQuery(asNoTracking)
             .Include(conversation => conversation.UserOne)
             .Include(conversation => conversation.UserTwo)
             .Include(conversation => conversation.Messages.Where(message => !message.IsDeleted))
-                .ThenInclude(message => message.SenderUser)
-            .FirstOrDefaultAsync(conversation =>
-                !conversation.IsDeleted &&
-                conversation.Id == conversationId &&
-                (conversation.UserOneId == userId || conversation.UserTwoId == userId));
-    }
-
-    public async Task AddAsync(Conversation conversation)
-    {
-        await _context.Conversations.AddAsync(conversation);
-    }
-
-    public async Task AddMessageAsync(ConversationMessage message)
-    {
-        await _context.ConversationMessages.AddAsync(message);
-    }
-
-    public void Update(Conversation conversation)
-    {
-        _context.Conversations.Update(conversation);
-    }
+                .ThenInclude(message => message.SenderUser);
 }

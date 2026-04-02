@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace FreelanceAze_Backend.Persistence.Repositories;
 
-public class JobRepository : GenericRepository<JobPost>, IJobRepository
+public class JobRepository : GenericWriteRepository<JobPost>, IJobRepository
 {
     public JobRepository(AppDbContext context) : base(context)
     {
@@ -14,12 +14,10 @@ public class JobRepository : GenericRepository<JobPost>, IJobRepository
 
     public async Task<List<JobPost>> GetAllAsync(string? search = null, Guid? categoryId = null, string? status = null)
     {
-        var query = _table
-            .AsNoTracking()
+        IQueryable<JobPost> query = ActiveQuery(asNoTracking: true)
             .Include(job => job.Category)
             .Include(job => job.User)
-            .Include(job => job.MediaItems.Where(media => !media.IsDeleted))
-            .Where(job => !job.IsDeleted);
+            .Include(job => job.MediaItems.Where(media => !media.IsDeleted));
 
         if (!string.IsNullOrWhiteSpace(search))
         {
@@ -45,33 +43,31 @@ public class JobRepository : GenericRepository<JobPost>, IJobRepository
 
     public async Task<List<JobPost>> GetByOwnerIdAsync(string ownerId)
     {
-        return await _table
-            .AsNoTracking()
+        return await ActiveQuery(asNoTracking: true)
             .Include(job => job.Category)
             .Include(job => job.User)
             .Include(job => job.MediaItems.Where(media => !media.IsDeleted))
-            .Where(job => !job.IsDeleted && job.UserId == ownerId)
+            .Where(job => job.UserId == ownerId)
             .OrderByDescending(job => job.UpdatedAt ?? job.CreatedAt)
             .ToListAsync();
     }
 
     public override async Task<JobPost?> GetByIdAsync(Guid id)
     {
-        return await _table
-            .AsNoTracking()
+        return await ActiveQuery(asNoTracking: true)
             .Include(job => job.Category)
             .Include(job => job.User)
             .Include(job => job.MediaItems.Where(media => !media.IsDeleted))
-            .FirstOrDefaultAsync(job => !job.IsDeleted && job.Id == id);
+            .FirstOrDefaultAsync(job => job.Id == id);
     }
 
     public async Task<JobPost?> GetByIdForUpdateAsync(Guid id)
     {
-        return await _table
+        return await ActiveQuery()
             .Include(job => job.Category)
             .Include(job => job.User)
             .Include(job => job.MediaItems.Where(media => !media.IsDeleted))
-            .FirstOrDefaultAsync(job => !job.IsDeleted && job.Id == id);
+            .FirstOrDefaultAsync(job => job.Id == id);
     }
 
     private static bool TryParseStatus(string? rawValue, out JobStatus status)

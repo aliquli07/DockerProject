@@ -6,56 +6,32 @@ using Microsoft.EntityFrameworkCore;
 
 namespace FreelanceAze_Backend.Persistence.Repositories;
 
-public class VerificationRepository : IVerificationRepository
+public class VerificationRepository(AppDbContext context)
+    : GenericWriteRepository<VerificationTicket>(context), IVerificationRepository
 {
-    private readonly AppDbContext _context;
-
-    public VerificationRepository(AppDbContext context)
-    {
-        _context = context;
-    }
-
-    public async Task<AppUser?> GetUserByIdAsync(string userId)
-    {
-        return await _context.Users
-            .AsNoTracking()
+    public Task<AppUser?> GetUserByIdAsync(string userId) =>
+        Query<AppUser>(asNoTracking: true)
             .FirstOrDefaultAsync(user => user.Id == userId);
-    }
 
-    public async Task<AppUser?> GetUserForUpdateAsync(string userId)
-    {
-        return await _context.Users
+    public Task<AppUser?> GetUserForUpdateAsync(string userId) =>
+        Query<AppUser>()
             .FirstOrDefaultAsync(user => user.Id == userId);
-    }
 
-    public async Task<VerificationTicket?> GetLatestTicketByUserIdAsync(string userId)
-    {
-        return await _context.VerificationTickets
-            .AsNoTracking()
-            .Where(ticket => !ticket.IsDeleted && ticket.UserId == userId)
+    public Task<VerificationTicket?> GetLatestTicketByUserIdAsync(string userId) =>
+        ActiveQuery(asNoTracking: true)
+            .Where(ticket => ticket.UserId == userId)
             .OrderByDescending(ticket => ticket.CreatedAt)
             .FirstOrDefaultAsync();
-    }
 
-    public async Task<bool> HasPendingTicketAsync(string userId)
-    {
-        return await _context.VerificationTickets.AnyAsync(ticket =>
-            !ticket.IsDeleted &&
+    public Task<bool> HasPendingTicketAsync(string userId) =>
+        ActiveQuery()
+            .AnyAsync(ticket =>
             ticket.UserId == userId &&
             ticket.Status == VerificationTicketStatus.Pending);
-    }
-
-    public async Task AddTicketAsync(VerificationTicket ticket)
-    {
-        await _context.VerificationTickets.AddAsync(ticket);
-    }
 
     public async Task<List<VerificationTicket>> GetTicketsAsync(string? search, string? status)
     {
-        var query = _context.VerificationTickets
-            .AsNoTracking()
-            .Include(ticket => ticket.User)
-            .Where(ticket => !ticket.IsDeleted);
+        IQueryable<VerificationTicket> query = TicketQuery(asNoTracking: true);
 
         if (!string.IsNullOrWhiteSpace(search))
         {
@@ -78,28 +54,16 @@ public class VerificationRepository : IVerificationRepository
             .ToListAsync();
     }
 
-    public async Task<VerificationTicket?> GetTicketByIdAsync(Guid ticketId)
-    {
-        return await _context.VerificationTickets
-            .AsNoTracking()
-            .Include(ticket => ticket.User)
-            .FirstOrDefaultAsync(ticket => !ticket.IsDeleted && ticket.Id == ticketId);
-    }
+    public Task<VerificationTicket?> GetTicketByIdAsync(Guid ticketId) =>
+        TicketQuery(asNoTracking: true)
+            .FirstOrDefaultAsync(ticket => ticket.Id == ticketId);
 
-    public async Task<VerificationTicket?> GetTicketForUpdateAsync(Guid ticketId)
-    {
-        return await _context.VerificationTickets
-            .Include(ticket => ticket.User)
-            .FirstOrDefaultAsync(ticket => !ticket.IsDeleted && ticket.Id == ticketId);
-    }
+    public Task<VerificationTicket?> GetTicketForUpdateAsync(Guid ticketId) =>
+        TicketQuery()
+            .FirstOrDefaultAsync(ticket => ticket.Id == ticketId);
 
-    public void UpdateTicket(VerificationTicket ticket)
-    {
-        _context.VerificationTickets.Update(ticket);
-    }
+    public void UpdateUser(AppUser user) => UpdateEntity(user);
 
-    public void UpdateUser(AppUser user)
-    {
-        _context.Users.Update(user);
-    }
+    private IQueryable<VerificationTicket> TicketQuery(bool asNoTracking = false) =>
+        ActiveQuery(asNoTracking).Include(ticket => ticket.User);
 }

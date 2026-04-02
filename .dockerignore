@@ -1,0 +1,15 @@
+.git
+.github
+.vs
+**/bin
+**/obj
+database
+*.log
+*.user
+*.suo
+*.rsuser
+*.pfx
+*.snk
+PublishScripts
+docker-compose*.override.yml
+.env

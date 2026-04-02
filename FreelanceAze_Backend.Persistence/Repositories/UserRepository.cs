@@ -7,23 +7,15 @@ using Microsoft.EntityFrameworkCore;
 
 namespace FreelanceAze_Backend.Persistence.Repositories;
 
-public class UserRepository : IUserRepository
+public class UserRepository(AppDbContext context) : RepositoryBase(context), IUserRepository
 {
-    private readonly AppDbContext _context;
-
-    public UserRepository(AppDbContext context)
-    {
-        _context = context;
-    }
-
     public async Task<List<AppUser>> GetAllAsync(
         string? search = null,
         string? role = null,
         string? status = null,
         string? verificationStatus = null)
     {
-        var query = _context.Users
-            .AsNoTracking()
+        IQueryable<AppUser> query = Query<AppUser>(asNoTracking: true)
             .Include(user => user.TalentProfile)
             .AsQueryable();
 
@@ -63,26 +55,21 @@ public class UserRepository : IUserRepository
         return users;
     }
 
-    public async Task<AppUser?> GetByIdAsync(string id)
-    {
-        return await _context.Users
-            .AsNoTracking()
+    public Task<AppUser?> GetByIdAsync(string id) =>
+        Query<AppUser>(asNoTracking: true)
             .Include(user => user.TalentProfile)
             .FirstOrDefaultAsync(user => user.Id == id);
-    }
 
-    public async Task<AppUser?> GetByIdForUpdateAsync(string id)
-    {
-        return await _context.Users
+    public Task<AppUser?> GetByIdForUpdateAsync(string id) =>
+        Query<AppUser>()
             .Include(user => user.TalentProfile)
             .FirstOrDefaultAsync(user => user.Id == id);
-    }
 
     public async Task<bool> ExistsByEmailAsync(string email, string? excludeUserId = null)
     {
         var normalizedEmail = email.Trim().ToUpperInvariant();
 
-        return await _context.Users.AnyAsync(user =>
+        return await Query<AppUser>().AnyAsync(user =>
             user.NormalizedEmail == normalizedEmail &&
             (excludeUserId == null || user.Id != excludeUserId));
     }
@@ -91,7 +78,7 @@ public class UserRepository : IUserRepository
     {
         var normalizedUserName = userName.Trim().ToUpperInvariant();
 
-        return await _context.Users.AnyAsync(user =>
+        return await Query<AppUser>().AnyAsync(user =>
             user.NormalizedUserName == normalizedUserName &&
             (excludeUserId == null || user.Id != excludeUserId));
     }
@@ -106,8 +93,9 @@ public class UserRepository : IUserRepository
         if (normalizedIds.Count == 0)
             return new Dictionary<string, string>();
 
-        var rolePairs = await (from userRole in _context.UserRoles.AsNoTracking()
-                               join role in _context.Roles.AsNoTracking() on userRole.RoleId equals role.Id
+        var rolePairs = await (from userRole in Query<Microsoft.AspNetCore.Identity.IdentityUserRole<string>>(asNoTracking: true)
+                               join role in Query<Microsoft.AspNetCore.Identity.IdentityRole>(asNoTracking: true)
+                                   on userRole.RoleId equals role.Id
                                where normalizedIds.Contains(userRole.UserId)
                                select new
                                {
@@ -123,63 +111,60 @@ public class UserRepository : IUserRepository
                 group => RoleConstants.NormalizePrimaryRole(group.Select(item => item.RoleName)));
     }
 
-    public void Update(AppUser user)
-    {
-        _context.Users.Update(user);
-    }
+    public void Update(AppUser user) => UpdateEntity(user);
 
     public async Task DeleteAsync(AppUser user)
     {
         var userId = user.Id;
         var talentProfileId = user.TalentProfile?.Id;
-        var jobPostIds = await _context.JobPosts
+        var jobPostIds = await Query<JobPost>()
             .Where(job => job.UserId == userId)
             .Select(job => job.Id)
             .ToListAsync();
 
         if (talentProfileId.HasValue)
         {
-            await _context.SavedTalentProfiles
+            await Set<SavedTalentProfile>()
                 .Where(item => item.TalentProfileId == talentProfileId.Value)
                 .ExecuteDeleteAsync();
 
-            await _context.WorkspaceProposals
+            await Set<WorkspaceProposal>()
                 .Where(item => item.TalentProfileId == talentProfileId.Value)
                 .ExecuteDeleteAsync();
         }
 
         if (jobPostIds.Count > 0)
         {
-            await _context.WorkspaceProposals
+            await Set<WorkspaceProposal>()
                 .Where(item => item.JobPostId.HasValue && jobPostIds.Contains(item.JobPostId.Value))
                 .ExecuteDeleteAsync();
         }
 
-        await _context.WorkspaceProposals
+        await Set<WorkspaceProposal>()
             .Where(item => item.UserId == userId)
             .ExecuteDeleteAsync();
 
-        await _context.SavedTalentProfiles
+        await Set<SavedTalentProfile>()
             .Where(item => item.UserId == userId)
             .ExecuteDeleteAsync();
 
-        var conversationIds = await _context.Conversations
+        var conversationIds = await ActiveQuery<Conversation>()
             .Where(conversation => conversation.UserOneId == userId || conversation.UserTwoId == userId)
             .Select(conversation => conversation.Id)
             .ToListAsync();
 
         if (conversationIds.Count > 0)
         {
-            await _context.WorkspaceProposals
+            await Set<WorkspaceProposal>()
                 .Where(item => conversationIds.Contains(item.ConversationId))
                 .ExecuteDeleteAsync();
 
-            await _context.Conversations
+            await Set<Conversation>()
                 .Where(conversation => conversationIds.Contains(conversation.Id))
                 .ExecuteDeleteAsync();
         }
 
-        _context.Users.Remove(user);
+        RemoveEntity(user);
     }
 
     private static bool TryParseEnum<TEnum>(string? rawValue, out TEnum result)

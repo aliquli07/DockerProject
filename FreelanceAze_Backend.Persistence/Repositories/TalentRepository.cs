@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace FreelanceAze_Backend.Persistence.Repositories;
 
-public class TalentRepository : GenericRepository<TalentProfile>, ITalentRepository
+public class TalentRepository : GenericWriteRepository<TalentProfile>, ITalentRepository
 {
     public TalentRepository(AppDbContext context) : base(context)
     {
@@ -14,10 +14,9 @@ public class TalentRepository : GenericRepository<TalentProfile>, ITalentReposit
 
     public async Task<List<TalentProfile>> GetAllAsync(string? search = null, string? status = null, string? featured = null)
     {
-        var query = _table
-            .AsNoTracking()
+        var query = ActiveQuery(asNoTracking: true)
             .Include(talent => talent.User)
-            .Where(talent => !talent.IsDeleted);
+            .AsQueryable();
 
         if (!string.IsNullOrWhiteSpace(search))
         {
@@ -47,17 +46,16 @@ public class TalentRepository : GenericRepository<TalentProfile>, ITalentReposit
 
     public override async Task<TalentProfile?> GetByIdAsync(Guid id)
     {
-        return await _table
-            .AsNoTracking()
+        return await ActiveQuery(asNoTracking: true)
             .Include(talent => talent.User)
-            .FirstOrDefaultAsync(talent => !talent.IsDeleted && talent.Id == id);
+            .FirstOrDefaultAsync(talent => talent.Id == id);
     }
 
     public async Task<TalentProfile?> GetByIdForUpdateAsync(Guid id)
     {
-        return await _table
+        return await ActiveQuery()
             .Include(talent => talent.User)
-            .FirstOrDefaultAsync(talent => !talent.IsDeleted && talent.Id == id);
+            .FirstOrDefaultAsync(talent => talent.Id == id);
     }
 
     private static bool TryParseStatus(string? rawValue, out TalentStatus status)

@@ -54,7 +54,7 @@ public class VerificationService : IVerificationService
             Status = VerificationTicketStatus.Pending
         };
 
-        await _verificationRepository.AddTicketAsync(ticket);
+        await _verificationRepository.AddAsync(ticket);
 
         user.VerificationStatus = UserVerificationStatus.Pending;
         user.VerificationRequestedAt = DateTime.UtcNow;
@@ -94,7 +94,7 @@ public class VerificationService : IVerificationService
             : VerificationTicketStatus.Rejected;
         ticket.AdminNote = Normalize(request.AdminNote);
         ticket.ReviewedAt = DateTime.UtcNow;
-        _verificationRepository.UpdateTicket(ticket);
+        _verificationRepository.Update(ticket);
 
         user.VerificationStatus = normalizedStatus == "approved"
             ? UserVerificationStatus.Verified

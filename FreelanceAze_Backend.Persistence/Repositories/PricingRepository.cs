@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace FreelanceAze_Backend.Persistence.Repositories;
 
-public class PricingRepository : GenericRepository<PricingPackage>, IPricingRepository
+public class PricingRepository : GenericWriteRepository<PricingPackage>, IPricingRepository
 {
     public PricingRepository(AppDbContext context) : base(context)
     {
@@ -14,10 +14,8 @@ public class PricingRepository : GenericRepository<PricingPackage>, IPricingRepo
 
     public async Task<List<PricingPackage>> GetAllAsync(string? search = null, string? status = null)
     {
-        var query = _table
-            .AsNoTracking()
-            .Include(packageItem => packageItem.Features.Where(feature => !feature.IsDeleted))
-            .Where(packageItem => !packageItem.IsDeleted);
+        IQueryable<PricingPackage> query = ActiveQuery(asNoTracking: true)
+            .Include(packageItem => packageItem.Features.Where(feature => !feature.IsDeleted));
 
         if (!string.IsNullOrWhiteSpace(search))
         {
@@ -40,17 +38,16 @@ public class PricingRepository : GenericRepository<PricingPackage>, IPricingRepo
 
     public override async Task<PricingPackage?> GetByIdAsync(Guid id)
     {
-        return await _table
-            .AsNoTracking()
+        return await ActiveQuery(asNoTracking: true)
             .Include(packageItem => packageItem.Features.Where(feature => !feature.IsDeleted))
-            .FirstOrDefaultAsync(packageItem => !packageItem.IsDeleted && packageItem.Id == id);
+            .FirstOrDefaultAsync(packageItem => packageItem.Id == id);
     }
 
     public async Task<PricingPackage?> GetByIdForUpdateAsync(Guid id)
     {
-        return await _table
+        return await ActiveQuery()
             .Include(packageItem => packageItem.Features.Where(feature => !feature.IsDeleted))
-            .FirstOrDefaultAsync(packageItem => !packageItem.IsDeleted && packageItem.Id == id);
+            .FirstOrDefaultAsync(packageItem => packageItem.Id == id);
     }
 
     private static bool TryParseStatus(string? rawValue, out PackageStatus status)

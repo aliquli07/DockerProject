@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace FreelanceAze_Backend.Persistence.Repositories;
 
-public class CategoryRepository : GenericRepository<Category>, ICategoryRepository
+public class CategoryRepository : GenericWriteRepository<Category>, ICategoryRepository
 {
     public CategoryRepository(AppDbContext context) : base(context)
     {
@@ -15,7 +15,7 @@ public class CategoryRepository : GenericRepository<Category>, ICategoryReposito
     {
         var normalizedName = name.Trim().ToLower();
 
-        return await _table.AnyAsync(x =>
+        return await Table.AnyAsync(x =>
             !x.IsDeleted &&
             x.Name.ToLower() == normalizedName &&
             (!excludeId.HasValue || x.Id != excludeId.Value));

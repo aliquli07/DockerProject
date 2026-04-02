@@ -10,18 +10,18 @@ namespace FreelanceAze_Backend.Application.Services.Workspace;
 
 public class WorkspaceSubscriptionService : IWorkspaceSubscriptionService
 {
-    private readonly IMarketplacePortalRepository _marketplacePortalRepository;
+    private readonly IWorkspacePortalRepository _workspacePortalRepository;
     private readonly IUnitOfWork _unitOfWork;
     private readonly IWorkspaceNotificationRealtimeNotifier _workspaceNotificationRealtimeNotifier;
     private readonly IWorkspaceTaskRepository _workspaceTaskRepository;
 
     public WorkspaceSubscriptionService(
         IWorkspaceTaskRepository workspaceTaskRepository,
-        IMarketplacePortalRepository marketplacePortalRepository,
+        IWorkspacePortalRepository workspacePortalRepository,
         IWorkspaceNotificationRealtimeNotifier workspaceNotificationRealtimeNotifier,
         IUnitOfWork unitOfWork)
     {
-        _marketplacePortalRepository = marketplacePortalRepository;
+        _workspacePortalRepository = workspacePortalRepository;
         _workspaceNotificationRealtimeNotifier = workspaceNotificationRealtimeNotifier;
         _workspaceTaskRepository = workspaceTaskRepository;
         _unitOfWork = unitOfWork;
@@ -59,7 +59,7 @@ public class WorkspaceSubscriptionService : IWorkspaceSubscriptionService
 
         if (amountPaid > 0)
         {
-            await _marketplacePortalRepository.AddWalletTransactionAsync(new WalletTransaction
+            await _workspacePortalRepository.AddWalletTransactionAsync(new WalletTransaction
             {
                 UserId = userId,
                 Type = "fee",
@@ -70,7 +70,7 @@ public class WorkspaceSubscriptionService : IWorkspaceSubscriptionService
             });
         }
 
-        await _marketplacePortalRepository.AddWorkspaceNotificationAsync(new WorkspaceNotification
+        await _workspacePortalRepository.AddWorkspaceNotificationAsync(new WorkspaceNotification
         {
             UserId = userId,
             Type = amountPaid > 0 ? "payment" : "general",

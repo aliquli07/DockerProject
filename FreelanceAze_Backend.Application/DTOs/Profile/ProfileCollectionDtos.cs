@@ -42,8 +42,12 @@ public class ProfileReviewItemDto
 {
     public Guid Id { get; set; }
     public string Author { get; set; } = string.Empty;
+    public string Project { get; set; } = string.Empty;
+    public string Role { get; set; } = string.Empty;
     public int Rating { get; set; }
+    public string Status { get; set; } = string.Empty;
     public string Comment { get; set; } = string.Empty;
+    public string CreatedAt { get; set; } = string.Empty;
     public string TimeAgo { get; set; } = string.Empty;
 }
 

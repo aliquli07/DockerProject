@@ -2,25 +2,13 @@ using FreelanceAze_Backend.Domain.Entities;
 
 namespace FreelanceAze_Backend.Application.Interfaces.Repositories;
 
-public interface IMarketplacePortalRepository
+public interface IWorkspacePortalRepository
 {
-    Task<List<Category>> GetActiveCategoriesAsync();
-    Task<List<TalentProfile>> GetTalentProfilesAsync();
-    Task<TalentProfile?> GetTalentProfileByIdAsync(Guid talentProfileId);
-    Task<List<AppUser>> GetActiveUsersAsync();
-    Task<List<PricingPackage>> GetActivePricingPackagesAsync();
-    Task<List<JobPost>> GetVisibleJobPostsAsync(int limit);
-    Task<JobPost?> GetVisibleJobPostByIdAsync(Guid jobPostId);
     Task<int> CountActiveVisibleJobPostsByUserAsync(string userId, DateTime utcNow);
     Task<List<JobPost>> GetJobPostsByUserIdAsync(string userId);
     Task<JobPost?> GetJobPostByIdForUserAsync(Guid jobPostId, string userId);
     Task<List<RefreshToken>> GetRefreshTokensByUserIdAsync(string userId);
     Task<RefreshToken?> GetRefreshTokenByIdForUserAsync(Guid refreshTokenId, string userId);
-    Task<List<SavedTalentProfile>> GetSavedTalentProfilesByUserIdAsync(string userId);
-    Task<SavedTalentProfile?> GetSavedTalentProfileByIdAsync(Guid savedItemId, string userId);
-    Task<SavedTalentProfile?> GetSavedTalentProfileByUserAndTalentAsync(string userId, Guid talentProfileId);
-    Task AddSavedTalentProfileAsync(SavedTalentProfile savedTalentProfile);
-    void RemoveSavedTalentProfile(SavedTalentProfile savedTalentProfile);
     Task<List<WorkspaceNotification>> GetWorkspaceNotificationsByUserIdAsync(string userId);
     Task<WorkspaceNotification?> GetWorkspaceNotificationByIdAsync(Guid notificationId, string userId);
     Task AddWorkspaceNotificationAsync(WorkspaceNotification notification);
