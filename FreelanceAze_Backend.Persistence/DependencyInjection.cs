@@ -22,6 +22,8 @@ public static class DependencyInjection
         services.AddScoped<IConversationRepository, ConversationRepository>();
         services.AddScoped<IMarketplaceCatalogRepository, MarketplaceCatalogRepository>();
         services.AddScoped<ISavedTalentRepository, SavedTalentRepository>();
+        services.AddScoped<IWalletRepository, WalletRepository>();
+        services.AddScoped<IWorkspaceOrderRepository, WorkspaceOrderRepository>();
         services.AddScoped<IWorkspacePortalRepository, WorkspacePortalRepository>();
         services.AddScoped<IProfileRepository, ProfileRepository>();
         services.AddScoped<IUserRepository, UserRepository>();

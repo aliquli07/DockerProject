@@ -9,10 +9,14 @@ namespace FreelanceAze_Backend.Api.Areas.User.Controllers;
 public class WorkspaceWalletController : UserAreaControllerBase
 {
     private readonly IWorkspacePortalService _workspacePortalService;
+    private readonly IWorkspaceWalletTopUpService _workspaceWalletTopUpService;
 
-    public WorkspaceWalletController(IWorkspacePortalService workspacePortalService)
+    public WorkspaceWalletController(
+        IWorkspacePortalService workspacePortalService,
+        IWorkspaceWalletTopUpService workspaceWalletTopUpService)
     {
         _workspacePortalService = workspacePortalService;
+        _workspaceWalletTopUpService = workspaceWalletTopUpService;
     }
 
     [HttpGet("summary")]
@@ -43,5 +47,15 @@ public class WorkspaceWalletController : UserAreaControllerBase
 
         var result = await _workspacePortalService.CreateWithdrawalAsync(userId, request.Amount);
         return Ok(ApiResponse<WalletTransactionDto>.Succeed(result));
+    }
+
+    [HttpPost("top-ups")]
+    public async Task<IActionResult> CreateTopUp([FromBody] CreateWalletTopUpRequestDto request, CancellationToken cancellationToken)
+    {
+        if (!TryGetCurrentUserId(out var userId))
+            return UnauthorizedResponse();
+
+        var result = await _workspaceWalletTopUpService.CreateTopUpAsync(userId, request, cancellationToken);
+        return Ok(ApiResponse<WalletTopUpSessionDto>.Succeed(result));
     }
 }

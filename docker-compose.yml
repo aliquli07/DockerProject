@@ -69,8 +69,13 @@ services:
       RabbitMqSettings__Password: ${RABBITMQ_PASSWORD}
       RabbitMqSettings__VirtualHost: ${RABBITMQ_VHOST}
       RabbitMqSettings__ExchangeName: ${RABBITMQ_EXCHANGE}
-      RabbitMqSettings__EmailQueueName: ${RABBITMQ_EMAIL_QUEUE}
-      RabbitMqSettings__EmailRoutingKey: ${RABBITMQ_EMAIL_ROUTING_KEY}
+      RabbitMqSettings__OrderDocumentQueueName: ${RABBITMQ_ORDER_DOCUMENT_QUEUE}
+      RabbitMqSettings__OrderDocumentRoutingKey: ${RABBITMQ_ORDER_DOCUMENT_ROUTING_KEY}
+      PaymentGatewaySettings__ProviderName: ${PAYMENT_PROVIDER_NAME}
+      PaymentGatewaySettings__SandboxAutoApprove: ${PAYMENT_SANDBOX_AUTO_APPROVE}
+      PaymentGatewaySettings__PendingCardLast4: ${PAYMENT_PENDING_LAST4}
+      PaymentGatewaySettings__FailureCardLast4: ${PAYMENT_FAILURE_LAST4}
+      PaymentGatewaySettings__WebhookSecret: ${PAYMENT_WEBHOOK_SECRET}
     ports:
       - "5270:8080"
 
@@ -80,17 +85,13 @@ services:
       context: .
       dockerfile: FreelanceAze_Backend.Worker/Dockerfile
     depends_on:
+      sqlserver:
+        condition: service_healthy
       rabbitmq:
         condition: service_healthy
     restart: unless-stopped
     environment:
-      EmailSettings__Host: ${EMAIL_HOST}
-      EmailSettings__Port: ${EMAIL_PORT}
-      EmailSettings__UserName: ${EMAIL_USERNAME}
-      EmailSettings__Password: ${EMAIL_PASSWORD}
-      EmailSettings__FromEmail: ${EMAIL_FROM_EMAIL}
-      EmailSettings__FromName: ${EMAIL_FROM_NAME}
-      EmailSettings__EnableSsl: ${EMAIL_ENABLE_SSL}
+      ConnectionStrings__SqlServer: Server=sqlserver,1433;Database=FreelanceAze;User Id=sa;Password=${SQLSERVER_SA_PASSWORD};TrustServerCertificate=True;Encrypt=False;
       RabbitMqSettings__Enabled: ${RABBITMQ_ENABLED}
       RabbitMqSettings__Host: ${RABBITMQ_HOST}
       RabbitMqSettings__Port: ${RABBITMQ_PORT}
@@ -98,8 +99,8 @@ services:
       RabbitMqSettings__Password: ${RABBITMQ_PASSWORD}
       RabbitMqSettings__VirtualHost: ${RABBITMQ_VHOST}
       RabbitMqSettings__ExchangeName: ${RABBITMQ_EXCHANGE}
-      RabbitMqSettings__EmailQueueName: ${RABBITMQ_EMAIL_QUEUE}
-      RabbitMqSettings__EmailRoutingKey: ${RABBITMQ_EMAIL_ROUTING_KEY}
+      RabbitMqSettings__OrderDocumentQueueName: ${RABBITMQ_ORDER_DOCUMENT_QUEUE}
+      RabbitMqSettings__OrderDocumentRoutingKey: ${RABBITMQ_ORDER_DOCUMENT_ROUTING_KEY}
 
   frontend:
     container_name: freelanceaze-frontend

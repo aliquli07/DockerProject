@@ -44,18 +44,17 @@ API container:
 - `RabbitMqSettings__Password`
 - `RabbitMqSettings__VirtualHost`
 - `RabbitMqSettings__ExchangeName`
-- `RabbitMqSettings__EmailQueueName`
-- `RabbitMqSettings__EmailRoutingKey`
+- `RabbitMqSettings__OrderDocumentQueueName`
+- `RabbitMqSettings__OrderDocumentRoutingKey`
+- `PaymentGatewaySettings__ProviderName`
+- `PaymentGatewaySettings__SandboxAutoApprove`
+- `PaymentGatewaySettings__PendingCardLast4`
+- `PaymentGatewaySettings__FailureCardLast4`
+- `PaymentGatewaySettings__WebhookSecret`
 
 Worker container:
 
-- `EmailSettings__Host`
-- `EmailSettings__Port`
-- `EmailSettings__UserName`
-- `EmailSettings__Password`
-- `EmailSettings__FromEmail`
-- `EmailSettings__FromName`
-- `EmailSettings__EnableSsl`
+- `ConnectionStrings__SqlServer`
 - `RabbitMqSettings__Enabled`
 - `RabbitMqSettings__Host`
 - `RabbitMqSettings__Port`
@@ -63,8 +62,8 @@ Worker container:
 - `RabbitMqSettings__Password`
 - `RabbitMqSettings__VirtualHost`
 - `RabbitMqSettings__ExchangeName`
-- `RabbitMqSettings__EmailQueueName`
-- `RabbitMqSettings__EmailRoutingKey`
+- `RabbitMqSettings__OrderDocumentQueueName`
+- `RabbitMqSettings__OrderDocumentRoutingKey`
 
 Frontend container:
 

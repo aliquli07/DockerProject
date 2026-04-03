@@ -1,4 +1,5 @@
 using FluentValidation;
+using FreelanceAze_Backend.Application.Common.Workspace;
 using FreelanceAze_Backend.Application.Common.Subscription;
 using FreelanceAze_Backend.Application.DTOs.Marketplace;
 using FreelanceAze_Backend.Application.DTOs.Workspace;
@@ -114,6 +115,82 @@ public class StartTaskConversationRequestDtoValidator : AbstractValidator<StartT
                 value.Equals("chat", StringComparison.OrdinalIgnoreCase) ||
                 value.Equals("hire", StringComparison.OrdinalIgnoreCase))
             .WithMessage("Conversation action is invalid.");
+
+        RuleFor(x => x.TermsAccepted)
+            .Equal(true)
+            .When(x => string.Equals(x.Action, "hire", StringComparison.OrdinalIgnoreCase))
+            .WithMessage("Terms acceptance is required before placing an order.");
+
+        RuleFor(x => x.TermsVersion)
+            .Equal(OrderTermsCatalog.CurrentVersion)
+            .When(x => string.Equals(x.Action, "hire", StringComparison.OrdinalIgnoreCase))
+            .WithMessage("Terms version is not current.");
+    }
+}
+
+public class CreateWalletTopUpRequestDtoValidator : AbstractValidator<CreateWalletTopUpRequestDto>
+{
+    public CreateWalletTopUpRequestDtoValidator()
+    {
+        RuleFor(x => x.Amount)
+            .GreaterThan(0).WithMessage("Top-up amount must be greater than zero.")
+            .LessThanOrEqualTo(10000).WithMessage("Top-up amount exceeds the allowed limit.");
+
+        RuleFor(x => x.Currency)
+            .NotEmpty().WithMessage("Currency is required.")
+            .MaximumLength(8);
+
+        RuleFor(x => x.PaymentMethod)
+            .NotEmpty().WithMessage("Payment method is required.")
+            .MaximumLength(32);
+
+        RuleFor(x => x.CardholderName)
+            .NotEmpty().WithMessage("Cardholder name is required.")
+            .MinimumLength(3).WithMessage("Cardholder name is too short.")
+            .MaximumLength(120);
+
+        RuleFor(x => x.BillingEmail)
+            .NotEmpty().WithMessage("Billing email is required.")
+            .EmailAddress().WithMessage("Billing email is invalid.")
+            .MaximumLength(160);
+
+        RuleFor(x => x.CardLast4)
+            .NotEmpty().WithMessage("Card details are required.")
+            .Matches("^[0-9]{4}$").WithMessage("Card details are invalid.");
+
+        RuleFor(x => x.CardBrand)
+            .NotEmpty().WithMessage("Card brand is required.")
+            .MaximumLength(40);
+
+        RuleFor(x => x.BillingCountry)
+            .NotEmpty().WithMessage("Billing country is required.")
+            .MaximumLength(120);
+
+        RuleFor(x => x.TermsAccepted)
+            .Equal(true)
+            .WithMessage("Wallet top-up terms must be accepted.");
+    }
+}
+
+public class WalletTopUpWebhookRequestDtoValidator : AbstractValidator<WalletTopUpWebhookRequestDto>
+{
+    public WalletTopUpWebhookRequestDtoValidator()
+    {
+        RuleFor(x => x.ProviderReference)
+            .NotEmpty().WithMessage("Provider reference is required.")
+            .MaximumLength(120);
+
+        RuleFor(x => x.Status)
+            .NotEmpty().WithMessage("Payment status is required.")
+            .MaximumLength(32);
+
+        RuleFor(x => x.EventId)
+            .MaximumLength(120)
+            .When(x => !string.IsNullOrWhiteSpace(x.EventId));
+
+        RuleFor(x => x.ProviderTransactionId)
+            .MaximumLength(120)
+            .When(x => !string.IsNullOrWhiteSpace(x.ProviderTransactionId));
     }
 }
 

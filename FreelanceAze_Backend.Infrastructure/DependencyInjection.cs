@@ -2,10 +2,13 @@ using FreelanceAze_Backend.Application.Interfaces.Infrastructure;
 using FreelanceAze_Backend.Application.Interfaces.Notifications;
 using FreelanceAze_Backend.Application.Interfaces.Services.Audit;
 using FreelanceAze_Backend.Application.Interfaces.Services.Auth;
+using FreelanceAze_Backend.Application.Interfaces.Services.Workspace;
 using FreelanceAze_Backend.Domain.Entities;
 using FreelanceAze_Backend.Infrastructure.Services.Audit;
+using FreelanceAze_Backend.Infrastructure.Services.Documents;
 using FreelanceAze_Backend.Infrastructure.Services.Email;
 using FreelanceAze_Backend.Infrastructure.Services.Messaging;
+using FreelanceAze_Backend.Infrastructure.Services.Payments;
 using FreelanceAze_Backend.Infrastructure.Services.Identity;
 using FreelanceAze_Backend.Infrastructure.Services.Notifications;
 using FreelanceAze_Backend.Infrastructure.Services.Security;
@@ -24,16 +27,18 @@ public static class DependencyInjection
     {
         services.AddWorkspaceRealtimeInfrastructure();
         services.AddIdentityInfrastructure();
-        services.AddEmailDispatchInfrastructure(configuration);
+        services.AddEmailInfrastructure(configuration);
+        services.AddPdfGenerationInfrastructure(configuration);
+        services.AddPaymentInfrastructure(configuration);
         services.AddScoped<INotificationService, NotificationService>();
         services.AddScoped<IEmailSender<AppUser>, IdentityEmailSender>();
 
         return services;
     }
 
-    public static IServiceCollection AddEmailWorkerInfrastructure(this IServiceCollection services, IConfiguration configuration)
+    public static IServiceCollection AddPdfWorkerInfrastructure(this IServiceCollection services, IConfiguration configuration)
     {
-        services.AddEmailDispatchInfrastructure(configuration, registerQueueConsumer: true);
+        services.AddPdfGenerationInfrastructure(configuration, registerQueueConsumer: true);
         return services;
     }
 
@@ -56,28 +61,39 @@ public static class DependencyInjection
         return services;
     }
 
-    private static IServiceCollection AddEmailDispatchInfrastructure(
+    private static IServiceCollection AddEmailInfrastructure(
+        this IServiceCollection services,
+        IConfiguration configuration)
+    {
+        services.Configure<EmailSettings>(configuration.GetSection("EmailSettings"));
+        services.AddTransient<SmtpTransactionalEmailSender>();
+        services.AddScoped<ITransactionalEmailSender, SmtpTransactionalEmailSender>();
+
+        return services;
+    }
+
+    private static IServiceCollection AddPdfGenerationInfrastructure(
         this IServiceCollection services,
         IConfiguration configuration,
         bool registerQueueConsumer = false)
     {
-        services.Configure<EmailSettings>(configuration.GetSection("EmailSettings"));
         services.Configure<RabbitMqSettings>(configuration.GetSection("RabbitMqSettings"));
         services.AddSingleton<RabbitMqConnectionFactoryProvider>();
-        services.AddTransient<SmtpTransactionalEmailSender>();
-        services.AddScoped<RabbitMqQueuedTransactionalEmailSender>();
-        services.AddScoped<ITransactionalEmailSender>(provider =>
-        {
-            var rabbitMqSettings = provider.GetRequiredService<IOptions<RabbitMqSettings>>().Value;
-            return rabbitMqSettings.Enabled
-                ? provider.GetRequiredService<RabbitMqQueuedTransactionalEmailSender>()
-                : provider.GetRequiredService<SmtpTransactionalEmailSender>();
-        });
+        services.AddSingleton<IOrderPdfGenerator, JsonTemplateOrderPdfGenerator>();
+        services.AddScoped<IOrderDocumentGenerationQueue, RabbitMqOrderDocumentGenerationQueue>();
 
         if (registerQueueConsumer)
         {
-            services.AddHostedService<RabbitMqEmailConsumerHostedService>();
+            services.AddHostedService<RabbitMqOrderDocumentConsumerHostedService>();
         }
+
+        return services;
+    }
+
+    private static IServiceCollection AddPaymentInfrastructure(this IServiceCollection services, IConfiguration configuration)
+    {
+        services.Configure<PaymentGatewaySettings>(configuration.GetSection("PaymentGatewaySettings"));
+        services.AddScoped<IWalletTopUpPaymentGateway, SandboxWalletTopUpPaymentGateway>();
 
         return services;
     }

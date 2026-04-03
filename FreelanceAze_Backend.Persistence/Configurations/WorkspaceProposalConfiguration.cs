@@ -22,7 +22,20 @@ public class WorkspaceProposalConfiguration : IEntityTypeConfiguration<Workspace
         builder.Property(entity => entity.Amount)
             .HasColumnType("decimal(18,2)");
 
+        builder.Property(entity => entity.Currency)
+            .HasMaxLength(8)
+            .HasDefaultValue("USD")
+            .IsRequired();
+
         builder.Property(entity => entity.Status)
+            .HasMaxLength(32)
+            .IsRequired();
+
+        builder.Property(entity => entity.OrderNumber)
+            .HasMaxLength(40)
+            .IsRequired();
+
+        builder.Property(entity => entity.TermsVersion)
             .HasMaxLength(32)
             .IsRequired();
 
@@ -35,6 +48,7 @@ public class WorkspaceProposalConfiguration : IEntityTypeConfiguration<Workspace
             .HasFilter("[JobPostId] IS NOT NULL");
 
         builder.HasIndex(entity => new { entity.UserId, entity.Status, entity.CreatedAt });
+        builder.HasIndex(entity => entity.OrderNumber).IsUnique();
 
         builder.HasOne(entity => entity.User)
             .WithMany()
@@ -55,5 +69,10 @@ public class WorkspaceProposalConfiguration : IEntityTypeConfiguration<Workspace
             .WithMany()
             .HasForeignKey(entity => entity.ConversationId)
             .OnDelete(DeleteBehavior.NoAction);
+
+        builder.HasMany(entity => entity.Documents)
+            .WithOne(entity => entity.WorkspaceProposal)
+            .HasForeignKey(entity => entity.WorkspaceProposalId)
+            .OnDelete(DeleteBehavior.Cascade);
     }
 }

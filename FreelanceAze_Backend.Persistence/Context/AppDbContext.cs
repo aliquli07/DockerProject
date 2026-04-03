@@ -28,8 +28,10 @@ public class AppDbContext : IdentityDbContext<AppUser, IdentityRole, string>
     public DbSet<UserSecurityPreference> UserSecurityPreferences { get; set; }
     public DbSet<VerificationTicket> VerificationTickets { get; set; }
     public DbSet<WalletTransaction> WalletTransactions { get; set; }
+    public DbSet<WalletTopUpSession> WalletTopUpSessions { get; set; }
     public DbSet<WorkspaceNotification> WorkspaceNotifications { get; set; }
     public DbSet<WorkspaceProposal> WorkspaceProposals { get; set; }
+    public DbSet<WorkspaceProposalDocument> WorkspaceProposalDocuments { get; set; }
     public DbSet<WorkspaceReview> WorkspaceReviews { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)

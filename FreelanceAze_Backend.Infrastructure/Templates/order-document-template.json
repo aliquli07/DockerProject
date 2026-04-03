@@ -1,0 +1,46 @@
+{
+  "title": "FreelanceAze Order Agreement",
+  "introduction": "This document summarizes order {{OrderNumber}} created on {{CreatedAt}} between {{ClientName}} and {{FreelancerName}}.",
+  "sections": [
+    {
+      "title": "Order overview",
+      "fields": [
+        { "key": "orderNumber", "label": "Order number" },
+        { "key": "orderId", "label": "Order ID" },
+        { "key": "createdAt", "label": "Created at" },
+        { "key": "amount", "label": "Budget" },
+        { "key": "serviceTitle", "label": "Service title" }
+      ]
+    },
+    {
+      "title": "Scope summary",
+      "fields": [
+        { "key": "scopeSummary", "label": "Summary" }
+      ]
+    },
+    {
+      "title": "Client details",
+      "fields": [
+        { "key": "clientName", "label": "Client" },
+        { "key": "clientEmail", "label": "Email" },
+        { "key": "clientCountry", "label": "Country" }
+      ]
+    },
+    {
+      "title": "Freelancer details",
+      "fields": [
+        { "key": "freelancerName", "label": "Freelancer" },
+        { "key": "freelancerEmail", "label": "Email" },
+        { "key": "freelancerCountry", "label": "Country" }
+      ]
+    },
+    {
+      "title": "Terms acceptance",
+      "fields": [
+        { "key": "termsVersion", "label": "Terms version" },
+        { "key": "termsAcceptedAt", "label": "Accepted at" }
+      ]
+    }
+  ],
+  "footer": "Generated automatically from standardized template {{TermsVersion}} for order {{OrderNumber}}."
+}

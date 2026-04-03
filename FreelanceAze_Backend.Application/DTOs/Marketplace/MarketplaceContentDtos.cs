@@ -180,6 +180,8 @@ public class TaskDetailDto
     public string ReviewSectionTitle { get; set; } = "Client reviews";
     public string ReviewCardTitle { get; set; } = "Highly recommend";
     public string OwnerCtaLabel { get; set; } = "View more profiles";
+    public string TermsVersion { get; set; } = "v1";
+    public string TermsSummary { get; set; } = "You must accept the current service terms before placing an order.";
 }
 
 public class TaskOwnerTaskDto
@@ -249,6 +251,8 @@ public class StartTaskConversationRequestDto
 {
     public string PackageKey { get; set; } = string.Empty;
     public string Action { get; set; } = "hire";
+    public bool TermsAccepted { get; set; }
+    public string TermsVersion { get; set; } = string.Empty;
 }
 
 public class StartTaskConversationResponseDto
@@ -258,4 +262,6 @@ public class StartTaskConversationResponseDto
     public bool CreatedNewConversation { get; set; }
     public string Status { get; set; } = string.Empty;
     public string Message { get; set; } = string.Empty;
+    public string OrderNumber { get; set; } = string.Empty;
+    public string DocumentStatus { get; set; } = string.Empty;
 }

@@ -26,6 +26,10 @@ public class WalletTransactionConfiguration : IEntityTypeConfiguration<WalletTra
         builder.Property(entity => entity.Amount)
             .HasColumnType("decimal(18,2)");
 
+        builder.Property(entity => entity.Currency)
+            .HasMaxLength(8)
+            .IsRequired();
+
         builder.Property(entity => entity.Status)
             .HasMaxLength(32)
             .IsRequired();
@@ -33,7 +37,21 @@ public class WalletTransactionConfiguration : IEntityTypeConfiguration<WalletTra
         builder.Property(entity => entity.Method)
             .HasMaxLength(120);
 
+        builder.Property(entity => entity.Reference)
+            .HasMaxLength(80);
+
+        builder.Property(entity => entity.Provider)
+            .HasMaxLength(64);
+
+        builder.Property(entity => entity.ProviderReference)
+            .HasMaxLength(120);
+
+        builder.Property(entity => entity.MetadataJson)
+            .HasColumnType("nvarchar(max)");
+
         builder.HasIndex(entity => new { entity.UserId, entity.Type, entity.Status, entity.CreatedAt });
+        builder.HasIndex(entity => entity.Reference);
+        builder.HasIndex(entity => entity.ProviderReference);
 
         builder.HasOne(entity => entity.User)
             .WithMany()

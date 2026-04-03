@@ -8,7 +8,7 @@ public class RabbitMqSettings
     public string UserName { get; set; } = "guest";
     public string Password { get; set; } = "guest";
     public string VirtualHost { get; set; } = "/";
-    public string ExchangeName { get; set; } = "freelanceaze.notifications";
-    public string EmailQueueName { get; set; } = "freelanceaze.email.dispatch";
-    public string EmailRoutingKey { get; set; } = "email.dispatch";
+    public string ExchangeName { get; set; } = "freelanceaze.background";
+    public string OrderDocumentQueueName { get; set; } = "freelanceaze.order-document.generate";
+    public string OrderDocumentRoutingKey { get; set; } = "order-document.generate";
 }

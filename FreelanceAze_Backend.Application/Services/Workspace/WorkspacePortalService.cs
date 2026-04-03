@@ -475,7 +475,12 @@ public class WorkspacePortalService : IWorkspacePortalService
             LastUpdate = string.IsNullOrWhiteSpace(job.Description)
                 ? "Job scope is ready for collaboration."
                 : job.Description.Length > 120 ? job.Description[..120] + "..." : job.Description,
-            DetailSlug = BuildJobSlug(job)
+            DetailSlug = BuildJobSlug(job),
+            OrderNumber = string.Empty,
+            TermsVersion = string.Empty,
+            HasDocument = false,
+            DocumentStatus = string.Empty,
+            DocumentDownloadUrl = string.Empty
         };
     }
 
@@ -520,7 +525,18 @@ public class WorkspacePortalService : IWorkspacePortalService
                 ? BuildJobSlug(targetJob)
                 : targetTalent is not null
                     ? BuildProfileSlug(targetTalent)
-                    : string.Empty
+                    : string.Empty,
+            OrderNumber = proposal.OrderNumber ?? string.Empty,
+            TermsVersion = proposal.TermsVersion ?? string.Empty,
+            HasDocument = proposal.Documents.Any(document => !document.IsDeleted && string.Equals(document.Status, "ready", StringComparison.OrdinalIgnoreCase)),
+            DocumentStatus = proposal.Documents
+                .Where(document => !document.IsDeleted)
+                .OrderByDescending(document => document.GeneratedAt ?? document.CreatedAt)
+                .Select(document => NormalizeFilter(document.Status))
+                .FirstOrDefault() ?? string.Empty,
+            DocumentDownloadUrl = proposal.Documents.Any(document => !document.IsDeleted)
+                ? $"/api/workspace/orders/{proposal.Id}/document"
+                : string.Empty
         };
     }
 
@@ -578,8 +594,11 @@ public class WorkspacePortalService : IWorkspacePortalService
             Type = NormalizeFilter(transaction.Type),
             Title = transaction.Title,
             Amount = FormatMoney(transaction.Amount),
+            Currency = string.IsNullOrWhiteSpace(transaction.Currency) ? "USD" : transaction.Currency,
             Status = NormalizeFilter(transaction.Status),
             Method = transaction.Method ?? string.Empty,
+            Reference = transaction.Reference ?? string.Empty,
+            Provider = transaction.Provider ?? string.Empty,
             CreatedAt = FormatDate(transaction.CreatedAt)
         };
     }

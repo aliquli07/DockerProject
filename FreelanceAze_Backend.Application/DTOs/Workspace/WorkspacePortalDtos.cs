@@ -17,6 +17,11 @@ public class WorkspaceOrderItemDto
     public string Category { get; set; } = string.Empty;
     public string LastUpdate { get; set; } = string.Empty;
     public string DetailSlug { get; set; } = string.Empty;
+    public string OrderNumber { get; set; } = string.Empty;
+    public string TermsVersion { get; set; } = string.Empty;
+    public bool HasDocument { get; set; }
+    public string DocumentStatus { get; set; } = string.Empty;
+    public string DocumentDownloadUrl { get; set; } = string.Empty;
 }
 
 public class WorkspaceOrderSummaryDto
@@ -69,8 +74,11 @@ public class WalletTransactionDto
     public string Type { get; set; } = string.Empty;
     public string Title { get; set; } = string.Empty;
     public string Amount { get; set; } = string.Empty;
+    public string Currency { get; set; } = "USD";
     public string Status { get; set; } = string.Empty;
     public string Method { get; set; } = string.Empty;
+    public string Reference { get; set; } = string.Empty;
+    public string Provider { get; set; } = string.Empty;
     public string CreatedAt { get; set; } = string.Empty;
 }
 

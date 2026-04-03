@@ -96,6 +96,7 @@ public class WorkspacePortalRepository : IWorkspacePortalRepository
                 .ThenInclude(job => job.User)
             .Include(proposal => proposal.JobPost!)
                 .ThenInclude(job => job.Category)
+            .Include(proposal => proposal.Documents.Where(document => !document.IsDeleted))
             .Where(proposal => !proposal.IsDeleted && proposal.UserId == userId)
             .OrderByDescending(proposal => proposal.CreatedAt)
             .ToListAsync();
@@ -108,6 +109,7 @@ public class WorkspacePortalRepository : IWorkspacePortalRepository
                 .ThenInclude(profile => profile.User)
             .Include(proposal => proposal.JobPost!)
                 .ThenInclude(job => job.User)
+            .Include(proposal => proposal.Documents.Where(document => !document.IsDeleted))
             .FirstOrDefaultAsync(proposal => !proposal.IsDeleted && proposal.Id == proposalId && proposal.UserId == userId);
     }
 

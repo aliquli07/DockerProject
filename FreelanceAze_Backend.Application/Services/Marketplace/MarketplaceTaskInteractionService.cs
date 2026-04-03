@@ -1,6 +1,8 @@
 using FreelanceAze_Backend.Application.DTOs.Marketplace;
+using FreelanceAze_Backend.Application.Common.Workspace;
 using FreelanceAze_Backend.Application.Interfaces.Infrastructure;
 using FreelanceAze_Backend.Application.Interfaces.Repositories;
+using FreelanceAze_Backend.Application.Interfaces.Services.Workspace;
 using FreelanceAze_Backend.Domain.Entities;
 
 namespace FreelanceAze_Backend.Application.Services.Marketplace;
@@ -11,6 +13,7 @@ public sealed class MarketplaceTaskInteractionService
     private readonly IMarketplaceCatalogRepository _marketplaceCatalogRepository;
     private readonly ISavedTalentRepository _savedTalentRepository;
     private readonly IWorkspaceNotificationRealtimeNotifier _workspaceNotificationRealtimeNotifier;
+    private readonly IWorkspaceOrderDocumentService _workspaceOrderDocumentService;
     private readonly IWorkspacePortalRepository _workspacePortalRepository;
     private readonly IWorkspaceRealtimeNotifier _workspaceRealtimeNotifier;
     private readonly IUnitOfWork _unitOfWork;
@@ -22,6 +25,7 @@ public sealed class MarketplaceTaskInteractionService
         IConversationRepository conversationRepository,
         IWorkspaceRealtimeNotifier workspaceRealtimeNotifier,
         IWorkspaceNotificationRealtimeNotifier workspaceNotificationRealtimeNotifier,
+        IWorkspaceOrderDocumentService workspaceOrderDocumentService,
         IUnitOfWork unitOfWork)
     {
         _marketplaceCatalogRepository = marketplaceCatalogRepository;
@@ -30,6 +34,7 @@ public sealed class MarketplaceTaskInteractionService
         _conversationRepository = conversationRepository;
         _workspaceRealtimeNotifier = workspaceRealtimeNotifier;
         _workspaceNotificationRealtimeNotifier = workspaceNotificationRealtimeNotifier;
+        _workspaceOrderDocumentService = workspaceOrderDocumentService;
         _unitOfWork = unitOfWork;
     }
 
@@ -74,6 +79,11 @@ public sealed class MarketplaceTaskInteractionService
         var normalizedRequest = request ?? new StartTaskConversationRequestDto();
         var action = MarketplaceContentSupport.NormalizeConversationAction(normalizedRequest.Action);
 
+        if (string.Equals(action, "hire", StringComparison.OrdinalIgnoreCase))
+        {
+            EnsureTermsAccepted(normalizedRequest);
+        }
+
         if (string.IsNullOrWhiteSpace(slug))
             throw new KeyNotFoundException("Task detail was not found.");
 
@@ -82,7 +92,7 @@ public sealed class MarketplaceTaskInteractionService
 
         if (jobPost is not null)
         {
-            return await StartJobConversationAsync(requester, jobPost, action);
+            return await StartJobConversationAsync(requester, jobPost, normalizedRequest, action);
         }
 
         var profiles = await _marketplaceCatalogRepository.GetTalentProfilesAsync();
@@ -160,6 +170,7 @@ public sealed class MarketplaceTaskInteractionService
 
         WorkspaceProposal? proposal = null;
         var activatedPurchase = false;
+        string documentStatus = string.Empty;
         string responseMessage;
         string? conversationMessage = null;
         WorkspaceNotification? currentUserNotification = null;
@@ -180,7 +191,12 @@ public sealed class MarketplaceTaskInteractionService
                     ConversationId = conversation.Id,
                     Title = $"{selectedPackage.Name} collaboration - {profile.MainSkill}",
                     Amount = selectedPackage.Price,
-                    Status = "accepted"
+                    Currency = "USD",
+                    Status = "accepted",
+                    OrderNumber = BuildOrderNumber(),
+                    TermsAccepted = true,
+                    TermsAcceptedAt = DateTime.UtcNow,
+                    TermsVersion = NormalizeTermsVersion(request.TermsVersion)
                 };
 
                 await _workspacePortalRepository.AddWorkspaceProposalAsync(proposal);
@@ -199,7 +215,12 @@ public sealed class MarketplaceTaskInteractionService
                 proposal.ConversationId = conversation.Id;
                 proposal.Title = $"{selectedPackage.Name} collaboration - {profile.MainSkill}";
                 proposal.Amount = selectedPackage.Price;
+                proposal.Currency = "USD";
                 proposal.Status = "accepted";
+                proposal.OrderNumber = string.IsNullOrWhiteSpace(proposal.OrderNumber) ? BuildOrderNumber() : proposal.OrderNumber;
+                proposal.TermsAccepted = true;
+                proposal.TermsAcceptedAt ??= DateTime.UtcNow;
+                proposal.TermsVersion = NormalizeTermsVersion(request.TermsVersion);
                 _workspacePortalRepository.UpdateWorkspaceProposal(proposal);
 
                 await CreateHireTransactionsAsync(
@@ -307,6 +328,11 @@ public sealed class MarketplaceTaskInteractionService
 
         await _unitOfWork.CommitAsync();
 
+        if (shouldCreateProposal && proposal is not null)
+        {
+            documentStatus = await TryGenerateOrderDocumentAsync(proposal.Id, currentUserId);
+        }
+
         if (createdNewConversation || activatedPurchase)
         {
             await _workspaceRealtimeNotifier.NotifyConversationUpdatedAsync(
@@ -325,11 +351,19 @@ public sealed class MarketplaceTaskInteractionService
             Status = shouldCreateProposal
                 ? proposal?.Status ?? "accepted"
                 : "chat",
-            Message = responseMessage
+            Message = responseMessage,
+            OrderNumber = proposal?.OrderNumber ?? string.Empty,
+            DocumentStatus = string.IsNullOrWhiteSpace(documentStatus)
+                ? proposal?.Documents.FirstOrDefault(item => !item.IsDeleted)?.Status ?? string.Empty
+                : documentStatus
         };
     }
 
-    private async Task<StartTaskConversationResponseDto> StartJobConversationAsync(AppUser requester, JobPost jobPost, string action)
+    private async Task<StartTaskConversationResponseDto> StartJobConversationAsync(
+        AppUser requester,
+        JobPost jobPost,
+        StartTaskConversationRequestDto request,
+        string action)
     {
         var currentUserId = requester.Id;
         var shouldCreateProposal = string.Equals(action, "hire", StringComparison.OrdinalIgnoreCase);
@@ -371,6 +405,7 @@ public sealed class MarketplaceTaskInteractionService
 
         WorkspaceProposal? proposal = null;
         var activatedPurchase = false;
+        string documentStatus = string.Empty;
         string responseMessage;
         string? conversationMessage = null;
         WorkspaceNotification? currentUserNotification = null;
@@ -391,7 +426,12 @@ public sealed class MarketplaceTaskInteractionService
                     ConversationId = conversation.Id,
                     Title = jobPost.Title,
                     Amount = jobPost.Budget,
-                    Status = "accepted"
+                    Currency = "USD",
+                    Status = "accepted",
+                    OrderNumber = BuildOrderNumber(),
+                    TermsAccepted = true,
+                    TermsAcceptedAt = DateTime.UtcNow,
+                    TermsVersion = NormalizeTermsVersion(request.TermsVersion)
                 };
 
                 await _workspacePortalRepository.AddWorkspaceProposalAsync(proposal);
@@ -410,7 +450,12 @@ public sealed class MarketplaceTaskInteractionService
                 proposal.ConversationId = conversation.Id;
                 proposal.Title = jobPost.Title;
                 proposal.Amount = jobPost.Budget;
+                proposal.Currency = "USD";
                 proposal.Status = "accepted";
+                proposal.OrderNumber = string.IsNullOrWhiteSpace(proposal.OrderNumber) ? BuildOrderNumber() : proposal.OrderNumber;
+                proposal.TermsAccepted = true;
+                proposal.TermsAcceptedAt ??= DateTime.UtcNow;
+                proposal.TermsVersion = NormalizeTermsVersion(request.TermsVersion);
                 _workspacePortalRepository.UpdateWorkspaceProposal(proposal);
 
                 await CreateHireTransactionsAsync(
@@ -518,6 +563,11 @@ public sealed class MarketplaceTaskInteractionService
 
         await _unitOfWork.CommitAsync();
 
+        if (shouldCreateProposal && proposal is not null)
+        {
+            documentStatus = await TryGenerateOrderDocumentAsync(proposal.Id, currentUserId);
+        }
+
         if (createdNewConversation || activatedPurchase)
         {
             await _workspaceRealtimeNotifier.NotifyConversationUpdatedAsync(
@@ -536,7 +586,11 @@ public sealed class MarketplaceTaskInteractionService
             Status = shouldCreateProposal
                 ? proposal?.Status ?? "accepted"
                 : "chat",
-            Message = responseMessage
+            Message = responseMessage,
+            OrderNumber = proposal?.OrderNumber ?? string.Empty,
+            DocumentStatus = string.IsNullOrWhiteSpace(documentStatus)
+                ? proposal?.Documents.FirstOrDefault(item => !item.IsDeleted)?.Status ?? string.Empty
+                : documentStatus
         };
     }
 
@@ -559,8 +613,11 @@ public sealed class MarketplaceTaskInteractionService
             Type = "fee",
             Title = $"Service order payment: {itemTitle}",
             Amount = amount,
+            Currency = "USD",
             Status = "completed",
-            Method = "Wallet balance"
+            Method = "Wallet balance",
+            Reference = $"ORDPAY-{Guid.NewGuid():N}"[..15],
+            Provider = "wallet"
         });
 
         await _workspacePortalRepository.AddWalletTransactionAsync(new WalletTransaction
@@ -569,8 +626,49 @@ public sealed class MarketplaceTaskInteractionService
             Type = "income",
             Title = $"New order income: {itemTitle}",
             Amount = amount,
+            Currency = "USD",
             Status = "pending",
-            Method = $"Awaiting delivery confirmation from {MarketplaceContentSupport.GetDisplayName(requester)}"
+            Method = $"Awaiting delivery confirmation from {MarketplaceContentSupport.GetDisplayName(requester)}",
+            Reference = $"ORDINC-{Guid.NewGuid():N}"[..15],
+            Provider = "wallet"
         });
+    }
+
+    private async Task<string> TryGenerateOrderDocumentAsync(Guid proposalId, string initiatedByUserId)
+    {
+        try
+        {
+            var document = await _workspaceOrderDocumentService.GenerateOrderDocumentAsync(proposalId, initiatedByUserId);
+            return document.Status;
+        }
+        catch
+        {
+            return "failed";
+        }
+    }
+
+    private static void EnsureTermsAccepted(StartTaskConversationRequestDto request)
+    {
+        if (!request.TermsAccepted)
+        {
+            throw new InvalidOperationException("Terms acceptance is required before placing an order.");
+        }
+
+        if (!string.Equals(NormalizeTermsVersion(request.TermsVersion), OrderTermsCatalog.CurrentVersion, StringComparison.OrdinalIgnoreCase))
+        {
+            throw new InvalidOperationException("Terms version is not current.");
+        }
+    }
+
+    private static string NormalizeTermsVersion(string? value)
+    {
+        return string.IsNullOrWhiteSpace(value) ? OrderTermsCatalog.CurrentVersion : value.Trim();
+    }
+
+    private static string BuildOrderNumber()
+    {
+        var datePart = DateTime.UtcNow.ToString("yyyyMMdd");
+        var suffix = Guid.NewGuid().ToString("N")[..8].ToUpperInvariant();
+        return $"ORD-{datePart}-{suffix}";
     }
 }

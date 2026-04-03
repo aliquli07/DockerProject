@@ -20,4 +20,10 @@
 	  <ProjectReference Include="..\FreelanceAze_Backend.Persistence\FreelanceAze_Backend.Persistence.csproj" />
 	</ItemGroup>
 
+	<ItemGroup>
+	  <Content Include="Templates\order-document-template.json">
+	    <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+	  </Content>
+	</ItemGroup>
+
 </Project>

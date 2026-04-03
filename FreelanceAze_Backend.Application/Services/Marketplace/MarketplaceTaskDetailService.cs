@@ -1,4 +1,5 @@
 using System.Globalization;
+using FreelanceAze_Backend.Application.Common.Workspace;
 using FreelanceAze_Backend.Application.DTOs.Marketplace;
 using FreelanceAze_Backend.Application.Interfaces.Repositories;
 using FreelanceAze_Backend.Domain.Entities;
@@ -218,6 +219,8 @@ public sealed class MarketplaceTaskDetailService
                 RatingPercent = Math.Max(92, (int)Math.Round(Math.Min(5m, Math.Max(4.5m, averageRating == 0 ? 4.8m : averageRating)) / 5m * 100m)),
                 DeliveryDays = card.Duration
             },
+            TermsVersion = OrderTermsCatalog.CurrentVersion,
+            TermsSummary = OrderTermsCatalog.Summary,
             ReviewSectionEyebrow = "Client reviews",
             ReviewSectionTitle = reviewCount > 0
                 ? "Reviews from completed collaborations"
@@ -318,6 +321,8 @@ public sealed class MarketplaceTaskDetailService
             PrimaryActionLabel = "Hire me for this task",
             SecondaryActionLabel = "Browse more jobs",
             ShowComparePackages = false,
+            TermsVersion = OrderTermsCatalog.CurrentVersion,
+            TermsSummary = OrderTermsCatalog.Summary,
             ReviewSectionEyebrow = "Task reviews",
             ReviewSectionTitle = reviewCount > 0
                 ? "Reviews shared after similar task deliveries"
