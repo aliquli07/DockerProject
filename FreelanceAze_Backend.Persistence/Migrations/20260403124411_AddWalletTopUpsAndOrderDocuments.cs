@@ -11,246 +11,292 @@ namespace FreelanceAze_Backend.Persistence.Migrations
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.AddColumn<string>(
-                name: "Currency",
-                table: "WorkspaceProposals",
-                type: "nvarchar(8)",
-                maxLength: 8,
-                nullable: false,
-                defaultValue: "USD");
+            migrationBuilder.Sql(
+                """
+                IF OBJECT_ID(N'[dbo].[WorkspaceProposals]', N'U') IS NULL
+                BEGIN
+                    CREATE TABLE [dbo].[WorkspaceProposals](
+                        [Id] uniqueidentifier NOT NULL PRIMARY KEY,
+                        [CreatedAt] datetime2 NOT NULL,
+                        [UpdatedAt] datetime2 NULL,
+                        [IsDeleted] bit NOT NULL CONSTRAINT [DF_WorkspaceProposals_IsDeleted] DEFAULT 0,
+                        [UserId] nvarchar(450) NOT NULL,
+                        [TalentProfileId] uniqueidentifier NULL,
+                        [JobPostId] uniqueidentifier NULL,
+                        [ConversationId] uniqueidentifier NOT NULL,
+                        [Title] nvarchar(160) NOT NULL,
+                        [Amount] decimal(18,2) NOT NULL,
+                        [Status] nvarchar(32) NOT NULL,
+                        CONSTRAINT [FK_WorkspaceProposals_AspNetUsers_UserId] FOREIGN KEY ([UserId]) REFERENCES [dbo].[AspNetUsers]([Id]) ON DELETE CASCADE,
+                        CONSTRAINT [FK_WorkspaceProposals_TalentProfiles_TalentProfileId] FOREIGN KEY ([TalentProfileId]) REFERENCES [dbo].[TalentProfiles]([Id]),
+                        CONSTRAINT [FK_WorkspaceProposals_JobPosts_JobPostId] FOREIGN KEY ([JobPostId]) REFERENCES [dbo].[JobPosts]([Id]),
+                        CONSTRAINT [FK_WorkspaceProposals_Conversations_ConversationId] FOREIGN KEY ([ConversationId]) REFERENCES [dbo].[Conversations]([Id])
+                    );
+                END;
+                
+                IF COL_LENGTH(N'[dbo].[WorkspaceProposals]', N'Currency') IS NULL
+                BEGIN
+                    ALTER TABLE [dbo].[WorkspaceProposals] ADD [Currency] nvarchar(8) NOT NULL CONSTRAINT [DF_WorkspaceProposals_Currency] DEFAULT N'USD';
+                END;
+                
+                IF COL_LENGTH(N'[dbo].[WorkspaceProposals]', N'OrderNumber') IS NULL
+                BEGIN
+                    ALTER TABLE [dbo].[WorkspaceProposals] ADD [OrderNumber] nvarchar(40) NOT NULL CONSTRAINT [DF_WorkspaceProposals_OrderNumber] DEFAULT N'';
+                END;
+                
+                IF COL_LENGTH(N'[dbo].[WorkspaceProposals]', N'TermsAccepted') IS NULL
+                BEGIN
+                    ALTER TABLE [dbo].[WorkspaceProposals] ADD [TermsAccepted] bit NOT NULL CONSTRAINT [DF_WorkspaceProposals_TermsAccepted] DEFAULT 0;
+                END;
+                
+                IF COL_LENGTH(N'[dbo].[WorkspaceProposals]', N'TermsAcceptedAt') IS NULL
+                BEGIN
+                    ALTER TABLE [dbo].[WorkspaceProposals] ADD [TermsAcceptedAt] datetime2 NULL;
+                END;
+                
+                IF COL_LENGTH(N'[dbo].[WorkspaceProposals]', N'TermsVersion') IS NULL
+                BEGIN
+                    ALTER TABLE [dbo].[WorkspaceProposals] ADD [TermsVersion] nvarchar(32) NOT NULL CONSTRAINT [DF_WorkspaceProposals_TermsVersion] DEFAULT N'';
+                END;
+                """);
 
-            migrationBuilder.AddColumn<string>(
-                name: "OrderNumber",
-                table: "WorkspaceProposals",
-                type: "nvarchar(40)",
-                maxLength: 40,
-                nullable: false,
-                defaultValue: "");
+            migrationBuilder.Sql(
+                """
+                UPDATE [dbo].[WorkspaceProposals]
+                SET [Currency] = N'USD'
+                WHERE NULLIF(LTRIM(RTRIM([Currency])), N'') IS NULL;
 
-            migrationBuilder.AddColumn<bool>(
-                name: "TermsAccepted",
-                table: "WorkspaceProposals",
-                type: "bit",
-                nullable: false,
-                defaultValue: false);
+                UPDATE [dbo].[WorkspaceProposals]
+                SET [TermsVersion] = N'v1'
+                WHERE NULLIF(LTRIM(RTRIM([TermsVersion])), N'') IS NULL;
 
-            migrationBuilder.AddColumn<DateTime>(
-                name: "TermsAcceptedAt",
-                table: "WorkspaceProposals",
-                type: "datetime2",
-                nullable: true);
+                UPDATE [dbo].[WorkspaceProposals]
+                SET [OrderNumber] = CONCAT(
+                    N'ORD-',
+                    CONVERT(char(8), GETUTCDATE(), 112),
+                    N'-',
+                    RIGHT(REPLACE(CONVERT(nvarchar(36), [Id]), N'-', N''), 12)
+                )
+                WHERE NULLIF(LTRIM(RTRIM([OrderNumber])), N'') IS NULL;
+                """);
 
-            migrationBuilder.AddColumn<string>(
-                name: "TermsVersion",
-                table: "WorkspaceProposals",
-                type: "nvarchar(32)",
-                maxLength: 32,
-                nullable: false,
-                defaultValue: "");
+            migrationBuilder.Sql(
+                """
+                IF OBJECT_ID(N'[dbo].[WalletTransactions]', N'U') IS NULL
+                BEGIN
+                    CREATE TABLE [dbo].[WalletTransactions](
+                        [Id] uniqueidentifier NOT NULL PRIMARY KEY,
+                        [CreatedAt] datetime2 NOT NULL,
+                        [UpdatedAt] datetime2 NULL,
+                        [IsDeleted] bit NOT NULL CONSTRAINT [DF_WalletTransactions_IsDeleted] DEFAULT 0,
+                        [UserId] nvarchar(450) NOT NULL,
+                        [Type] nvarchar(32) NOT NULL,
+                        [Title] nvarchar(160) NOT NULL,
+                        [Amount] decimal(18,2) NOT NULL,
+                        [Status] nvarchar(32) NOT NULL,
+                        [Method] nvarchar(120) NULL,
+                        CONSTRAINT [FK_WalletTransactions_AspNetUsers_UserId] FOREIGN KEY ([UserId]) REFERENCES [dbo].[AspNetUsers]([Id]) ON DELETE CASCADE
+                    );
+                END;
+                
+                IF COL_LENGTH(N'[dbo].[WalletTransactions]', N'Currency') IS NULL
+                BEGIN
+                    ALTER TABLE [dbo].[WalletTransactions] ADD [Currency] nvarchar(8) NOT NULL CONSTRAINT [DF_WalletTransactions_Currency] DEFAULT N'';
+                END;
+                
+                IF COL_LENGTH(N'[dbo].[WalletTransactions]', N'MetadataJson') IS NULL
+                BEGIN
+                    ALTER TABLE [dbo].[WalletTransactions] ADD [MetadataJson] nvarchar(max) NULL;
+                END;
+                
+                IF COL_LENGTH(N'[dbo].[WalletTransactions]', N'Provider') IS NULL
+                BEGIN
+                    ALTER TABLE [dbo].[WalletTransactions] ADD [Provider] nvarchar(64) NULL;
+                END;
+                
+                IF COL_LENGTH(N'[dbo].[WalletTransactions]', N'ProviderReference') IS NULL
+                BEGIN
+                    ALTER TABLE [dbo].[WalletTransactions] ADD [ProviderReference] nvarchar(120) NULL;
+                END;
+                
+                IF COL_LENGTH(N'[dbo].[WalletTransactions]', N'Reference') IS NULL
+                BEGIN
+                    ALTER TABLE [dbo].[WalletTransactions] ADD [Reference] nvarchar(80) NULL;
+                END;
+                """);
 
-            migrationBuilder.AddColumn<string>(
-                name: "Currency",
-                table: "WalletTransactions",
-                type: "nvarchar(8)",
-                maxLength: 8,
-                nullable: false,
-                defaultValue: "");
+            migrationBuilder.Sql(
+                """
+                IF OBJECT_ID(N'[dbo].[PasswordResetCodes]', N'U') IS NULL
+                BEGIN
+                    CREATE TABLE [dbo].[PasswordResetCodes](
+                        [Id] uniqueidentifier NOT NULL,
+                        [UserId] nvarchar(450) NOT NULL,
+                        [Email] nvarchar(256) NOT NULL,
+                        [Code] nvarchar(4) NOT NULL,
+                        [ResetToken] nvarchar(1024) NOT NULL,
+                        [ExpiresAt] datetime2 NOT NULL,
+                        [IsUsed] bit NOT NULL,
+                        [UsedAt] datetime2 NULL,
+                        [CreatedAt] datetime2 NOT NULL,
+                        [UpdatedAt] datetime2 NULL,
+                        [IsDeleted] bit NOT NULL,
+                        CONSTRAINT [PK_PasswordResetCodes] PRIMARY KEY ([Id]),
+                        CONSTRAINT [FK_PasswordResetCodes_AspNetUsers_UserId] FOREIGN KEY ([UserId]) REFERENCES [AspNetUsers] ([Id]) ON DELETE CASCADE
+                    );
+                END;
+                """);
 
-            migrationBuilder.AddColumn<string>(
-                name: "MetadataJson",
-                table: "WalletTransactions",
-                type: "nvarchar(max)",
-                nullable: true);
+            migrationBuilder.Sql(
+                """
+                IF OBJECT_ID(N'[dbo].[WalletTopUpSessions]', N'U') IS NULL
+                BEGIN
+                    CREATE TABLE [dbo].[WalletTopUpSessions](
+                        [Id] uniqueidentifier NOT NULL,
+                        [UserId] nvarchar(450) NOT NULL,
+                        [WalletTransactionId] uniqueidentifier NOT NULL,
+                        [Amount] decimal(18,2) NOT NULL,
+                        [Currency] nvarchar(8) NOT NULL CONSTRAINT [DF_WalletTopUpSessions_Currency] DEFAULT N'USD',
+                        [Status] nvarchar(32) NOT NULL,
+                        [PaymentMethod] nvarchar(32) NOT NULL,
+                        [Provider] nvarchar(64) NOT NULL,
+                        [TransactionReference] nvarchar(80) NOT NULL,
+                        [ProviderReference] nvarchar(120) NULL,
+                        [ProviderTransactionId] nvarchar(120) NULL,
+                        [ProviderMetadataJson] nvarchar(max) NULL,
+                        [FailureReason] nvarchar(400) NULL,
+                        [ConfirmedAt] datetime2 NULL,
+                        [FailedAt] datetime2 NULL,
+                        [CanceledAt] datetime2 NULL,
+                        [CreditedAt] datetime2 NULL,
+                        [CreatedAt] datetime2 NOT NULL,
+                        [UpdatedAt] datetime2 NULL,
+                        [IsDeleted] bit NOT NULL,
+                        CONSTRAINT [PK_WalletTopUpSessions] PRIMARY KEY ([Id]),
+                        CONSTRAINT [FK_WalletTopUpSessions_AspNetUsers_UserId] FOREIGN KEY ([UserId]) REFERENCES [dbo].[AspNetUsers]([Id]) ON DELETE CASCADE,
+                        CONSTRAINT [FK_WalletTopUpSessions_WalletTransactions_WalletTransactionId] FOREIGN KEY ([WalletTransactionId]) REFERENCES [dbo].[WalletTransactions]([Id])
+                    );
+                END;
+                """);
 
-            migrationBuilder.AddColumn<string>(
-                name: "Provider",
-                table: "WalletTransactions",
-                type: "nvarchar(64)",
-                maxLength: 64,
-                nullable: true);
+            migrationBuilder.Sql(
+                """
+                IF OBJECT_ID(N'[dbo].[WorkspaceProposalDocuments]', N'U') IS NULL
+                BEGIN
+                    CREATE TABLE [dbo].[WorkspaceProposalDocuments](
+                        [Id] uniqueidentifier NOT NULL,
+                        [WorkspaceProposalId] uniqueidentifier NOT NULL,
+                        [AppMediaId] uniqueidentifier NULL,
+                        [TemplateVersion] nvarchar(32) NOT NULL,
+                        [Status] nvarchar(32) NOT NULL,
+                        [FileName] nvarchar(260) NOT NULL,
+                        [PayloadJson] nvarchar(max) NULL,
+                        [ErrorMessage] nvarchar(600) NULL,
+                        [GeneratedAt] datetime2 NULL,
+                        [GeneratedByUserId] nvarchar(450) NULL,
+                        [CreatedAt] datetime2 NOT NULL,
+                        [UpdatedAt] datetime2 NULL,
+                        [IsDeleted] bit NOT NULL,
+                        CONSTRAINT [PK_WorkspaceProposalDocuments] PRIMARY KEY ([Id]),
+                        CONSTRAINT [FK_WorkspaceProposalDocuments_AppMedias_AppMediaId] FOREIGN KEY ([AppMediaId]) REFERENCES [dbo].[AppMedias]([Id]) ON DELETE SET NULL,
+                        CONSTRAINT [FK_WorkspaceProposalDocuments_WorkspaceProposals_WorkspaceProposalId] FOREIGN KEY ([WorkspaceProposalId]) REFERENCES [dbo].[WorkspaceProposals]([Id]) ON DELETE CASCADE
+                    );
+                END;
+                """);
 
-            migrationBuilder.AddColumn<string>(
-                name: "ProviderReference",
-                table: "WalletTransactions",
-                type: "nvarchar(120)",
-                maxLength: 120,
-                nullable: true);
+            migrationBuilder.Sql(
+                """
+                IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_WorkspaceProposals_OrderNumber' AND object_id = OBJECT_ID(N'[dbo].[WorkspaceProposals]'))
+                BEGIN
+                    CREATE UNIQUE INDEX [IX_WorkspaceProposals_OrderNumber] ON [dbo].[WorkspaceProposals]([OrderNumber]);
+                END;
+                """);
 
-            migrationBuilder.AddColumn<string>(
-                name: "Reference",
-                table: "WalletTransactions",
-                type: "nvarchar(80)",
-                maxLength: 80,
-                nullable: true);
+            migrationBuilder.Sql(
+                """
+                IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_WalletTransactions_ProviderReference' AND object_id = OBJECT_ID(N'[dbo].[WalletTransactions]'))
+                BEGIN
+                    CREATE INDEX [IX_WalletTransactions_ProviderReference] ON [dbo].[WalletTransactions]([ProviderReference]);
+                END;
+                """);
 
-            migrationBuilder.CreateTable(
-                name: "PasswordResetCodes",
-                columns: table => new
-                {
-                    Id = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
-                    UserId = table.Column<string>(type: "nvarchar(450)", nullable: false),
-                    Email = table.Column<string>(type: "nvarchar(256)", maxLength: 256, nullable: false),
-                    Code = table.Column<string>(type: "nvarchar(4)", maxLength: 4, nullable: false),
-                    ResetToken = table.Column<string>(type: "nvarchar(1024)", maxLength: 1024, nullable: false),
-                    ExpiresAt = table.Column<DateTime>(type: "datetime2", nullable: false),
-                    IsUsed = table.Column<bool>(type: "bit", nullable: false),
-                    UsedAt = table.Column<DateTime>(type: "datetime2", nullable: true),
-                    CreatedAt = table.Column<DateTime>(type: "datetime2", nullable: false),
-                    UpdatedAt = table.Column<DateTime>(type: "datetime2", nullable: true),
-                    IsDeleted = table.Column<bool>(type: "bit", nullable: false)
-                },
-                constraints: table =>
-                {
-                    table.PrimaryKey("PK_PasswordResetCodes", x => x.Id);
-                    table.ForeignKey(
-                        name: "FK_PasswordResetCodes_AspNetUsers_UserId",
-                        column: x => x.UserId,
-                        principalTable: "AspNetUsers",
-                        principalColumn: "Id",
-                        onDelete: ReferentialAction.Cascade);
-                });
+            migrationBuilder.Sql(
+                """
+                IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_WalletTransactions_Reference' AND object_id = OBJECT_ID(N'[dbo].[WalletTransactions]'))
+                BEGIN
+                    CREATE INDEX [IX_WalletTransactions_Reference] ON [dbo].[WalletTransactions]([Reference]);
+                END;
+                """);
 
-            migrationBuilder.CreateTable(
-                name: "WalletTopUpSessions",
-                columns: table => new
-                {
-                    Id = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
-                    UserId = table.Column<string>(type: "nvarchar(450)", nullable: false),
-                    WalletTransactionId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
-                    Amount = table.Column<decimal>(type: "decimal(18,2)", nullable: false),
-                    Currency = table.Column<string>(type: "nvarchar(8)", maxLength: 8, nullable: false, defaultValue: "USD"),
-                    Status = table.Column<string>(type: "nvarchar(32)", maxLength: 32, nullable: false),
-                    PaymentMethod = table.Column<string>(type: "nvarchar(32)", maxLength: 32, nullable: false),
-                    Provider = table.Column<string>(type: "nvarchar(64)", maxLength: 64, nullable: false),
-                    TransactionReference = table.Column<string>(type: "nvarchar(80)", maxLength: 80, nullable: false),
-                    ProviderReference = table.Column<string>(type: "nvarchar(120)", maxLength: 120, nullable: true),
-                    ProviderTransactionId = table.Column<string>(type: "nvarchar(120)", maxLength: 120, nullable: true),
-                    ProviderMetadataJson = table.Column<string>(type: "nvarchar(max)", nullable: true),
-                    FailureReason = table.Column<string>(type: "nvarchar(400)", maxLength: 400, nullable: true),
-                    ConfirmedAt = table.Column<DateTime>(type: "datetime2", nullable: true),
-                    FailedAt = table.Column<DateTime>(type: "datetime2", nullable: true),
-                    CanceledAt = table.Column<DateTime>(type: "datetime2", nullable: true),
-                    CreditedAt = table.Column<DateTime>(type: "datetime2", nullable: true),
-                    CreatedAt = table.Column<DateTime>(type: "datetime2", nullable: false),
-                    UpdatedAt = table.Column<DateTime>(type: "datetime2", nullable: true),
-                    IsDeleted = table.Column<bool>(type: "bit", nullable: false)
-                },
-                constraints: table =>
-                {
-                    table.PrimaryKey("PK_WalletTopUpSessions", x => x.Id);
-                    table.ForeignKey(
-                        name: "FK_WalletTopUpSessions_AspNetUsers_UserId",
-                        column: x => x.UserId,
-                        principalTable: "AspNetUsers",
-                        principalColumn: "Id",
-                        onDelete: ReferentialAction.Cascade);
-                    table.ForeignKey(
-                        name: "FK_WalletTopUpSessions_WalletTransactions_WalletTransactionId",
-                        column: x => x.WalletTransactionId,
-                        principalTable: "WalletTransactions",
-                        principalColumn: "Id");
-                });
+            migrationBuilder.Sql(
+                """
+                IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_PasswordResetCodes_Email_Code_IsUsed_ExpiresAt')
+                BEGIN
+                    CREATE INDEX [IX_PasswordResetCodes_Email_Code_IsUsed_ExpiresAt]
+                    ON [dbo].[PasswordResetCodes]([Email], [Code], [IsUsed], [ExpiresAt]);
+                END;
+                """);
 
-            migrationBuilder.CreateTable(
-                name: "WorkspaceProposalDocuments",
-                columns: table => new
-                {
-                    Id = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
-                    WorkspaceProposalId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
-                    AppMediaId = table.Column<Guid>(type: "uniqueidentifier", nullable: true),
-                    TemplateVersion = table.Column<string>(type: "nvarchar(32)", maxLength: 32, nullable: false),
-                    Status = table.Column<string>(type: "nvarchar(32)", maxLength: 32, nullable: false),
-                    FileName = table.Column<string>(type: "nvarchar(260)", maxLength: 260, nullable: false),
-                    PayloadJson = table.Column<string>(type: "nvarchar(max)", nullable: true),
-                    ErrorMessage = table.Column<string>(type: "nvarchar(600)", maxLength: 600, nullable: true),
-                    GeneratedAt = table.Column<DateTime>(type: "datetime2", nullable: true),
-                    GeneratedByUserId = table.Column<string>(type: "nvarchar(450)", maxLength: 450, nullable: true),
-                    CreatedAt = table.Column<DateTime>(type: "datetime2", nullable: false),
-                    UpdatedAt = table.Column<DateTime>(type: "datetime2", nullable: true),
-                    IsDeleted = table.Column<bool>(type: "bit", nullable: false)
-                },
-                constraints: table =>
-                {
-                    table.PrimaryKey("PK_WorkspaceProposalDocuments", x => x.Id);
-                    table.ForeignKey(
-                        name: "FK_WorkspaceProposalDocuments_AppMedias_AppMediaId",
-                        column: x => x.AppMediaId,
-                        principalTable: "AppMedias",
-                        principalColumn: "Id",
-                        onDelete: ReferentialAction.SetNull);
-                    table.ForeignKey(
-                        name: "FK_WorkspaceProposalDocuments_WorkspaceProposals_WorkspaceProposalId",
-                        column: x => x.WorkspaceProposalId,
-                        principalTable: "WorkspaceProposals",
-                        principalColumn: "Id",
-                        onDelete: ReferentialAction.Cascade);
-                });
+            migrationBuilder.Sql(
+                """
+                IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_PasswordResetCodes_UserId_IsUsed_ExpiresAt')
+                BEGIN
+                    CREATE INDEX [IX_PasswordResetCodes_UserId_IsUsed_ExpiresAt]
+                    ON [dbo].[PasswordResetCodes]([UserId], [IsUsed], [ExpiresAt]);
+                END;
+                """);
 
-            migrationBuilder.CreateIndex(
-                name: "IX_WorkspaceProposals_OrderNumber",
-                table: "WorkspaceProposals",
-                column: "OrderNumber",
-                unique: true);
-
-            migrationBuilder.CreateIndex(
-                name: "IX_WalletTransactions_ProviderReference",
-                table: "WalletTransactions",
-                column: "ProviderReference");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_WalletTransactions_Reference",
-                table: "WalletTransactions",
-                column: "Reference");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_PasswordResetCodes_Email_Code_IsUsed_ExpiresAt",
-                table: "PasswordResetCodes",
-                columns: new[] { "Email", "Code", "IsUsed", "ExpiresAt" });
-
-            migrationBuilder.CreateIndex(
-                name: "IX_PasswordResetCodes_UserId_IsUsed_ExpiresAt",
-                table: "PasswordResetCodes",
-                columns: new[] { "UserId", "IsUsed", "ExpiresAt" });
-
-            migrationBuilder.CreateIndex(
-                name: "IX_WalletTopUpSessions_ProviderReference",
-                table: "WalletTopUpSessions",
-                column: "ProviderReference",
-                unique: true,
-                filter: "[ProviderReference] IS NOT NULL");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_WalletTopUpSessions_TransactionReference",
-                table: "WalletTopUpSessions",
-                column: "TransactionReference",
-                unique: true);
-
-            migrationBuilder.CreateIndex(
-                name: "IX_WalletTopUpSessions_UserId_Status_CreatedAt",
-                table: "WalletTopUpSessions",
-                columns: new[] { "UserId", "Status", "CreatedAt" });
-
-            migrationBuilder.CreateIndex(
-                name: "IX_WalletTopUpSessions_WalletTransactionId",
-                table: "WalletTopUpSessions",
-                column: "WalletTransactionId");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_WorkspaceProposalDocuments_AppMediaId",
-                table: "WorkspaceProposalDocuments",
-                column: "AppMediaId");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_WorkspaceProposalDocuments_WorkspaceProposalId_Status_CreatedAt",
-                table: "WorkspaceProposalDocuments",
-                columns: new[] { "WorkspaceProposalId", "Status", "CreatedAt" });
+            migrationBuilder.Sql(
+                """
+                IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_WalletTopUpSessions_ProviderReference' AND object_id = OBJECT_ID(N'[dbo].[WalletTopUpSessions]'))
+                BEGIN
+                    CREATE UNIQUE INDEX [IX_WalletTopUpSessions_ProviderReference]
+                    ON [dbo].[WalletTopUpSessions]([ProviderReference])
+                    WHERE [ProviderReference] IS NOT NULL;
+                END;
+                
+                IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_WalletTopUpSessions_TransactionReference' AND object_id = OBJECT_ID(N'[dbo].[WalletTopUpSessions]'))
+                BEGIN
+                    CREATE UNIQUE INDEX [IX_WalletTopUpSessions_TransactionReference]
+                    ON [dbo].[WalletTopUpSessions]([TransactionReference]);
+                END;
+                
+                IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_WalletTopUpSessions_UserId_Status_CreatedAt' AND object_id = OBJECT_ID(N'[dbo].[WalletTopUpSessions]'))
+                BEGIN
+                    CREATE INDEX [IX_WalletTopUpSessions_UserId_Status_CreatedAt]
+                    ON [dbo].[WalletTopUpSessions]([UserId], [Status], [CreatedAt]);
+                END;
+                
+                IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_WalletTopUpSessions_WalletTransactionId' AND object_id = OBJECT_ID(N'[dbo].[WalletTopUpSessions]'))
+                BEGIN
+                    CREATE INDEX [IX_WalletTopUpSessions_WalletTransactionId]
+                    ON [dbo].[WalletTopUpSessions]([WalletTransactionId]);
+                END;
+                
+                IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_WorkspaceProposalDocuments_AppMediaId' AND object_id = OBJECT_ID(N'[dbo].[WorkspaceProposalDocuments]'))
+                BEGIN
+                    CREATE INDEX [IX_WorkspaceProposalDocuments_AppMediaId]
+                    ON [dbo].[WorkspaceProposalDocuments]([AppMediaId]);
+                END;
+                
+                IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_WorkspaceProposalDocuments_WorkspaceProposalId_Status_CreatedAt' AND object_id = OBJECT_ID(N'[dbo].[WorkspaceProposalDocuments]'))
+                BEGIN
+                    CREATE INDEX [IX_WorkspaceProposalDocuments_WorkspaceProposalId_Status_CreatedAt]
+                    ON [dbo].[WorkspaceProposalDocuments]([WorkspaceProposalId], [Status], [CreatedAt]);
+                END;
+                """);
         }
 
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.DropTable(
-                name: "PasswordResetCodes");
+            migrationBuilder.Sql(
+                """
+                IF OBJECT_ID(N'[dbo].[PasswordResetCodes]', N'U') IS NOT NULL
+                BEGIN
+                    DROP TABLE [dbo].[PasswordResetCodes];
+                END;
+                """);
 
             migrationBuilder.DropTable(
                 name: "WalletTopUpSessions");

@@ -1,10 +1,10 @@
-using FreelanceAze_Backend.Infrastructure.Settings;
+using FreelanceAze_Backend.Infrastructure.Messaging.RabbitMq.Configuration;
 using Microsoft.Extensions.Options;
 using RabbitMQ.Client;
 
-namespace FreelanceAze_Backend.Infrastructure.Services.Messaging;
+namespace FreelanceAze_Backend.Infrastructure.Messaging.RabbitMq.Connections;
 
-public sealed class RabbitMqConnectionFactoryProvider
+internal sealed class RabbitMqConnectionFactoryProvider
 {
     private readonly RabbitMqSettings _settings;
 

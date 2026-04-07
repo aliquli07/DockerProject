@@ -8,7 +8,7 @@ using FreelanceAze_Backend.Domain.Enums;
 
 namespace FreelanceAze_Backend.Application.Services.Workspace;
 
-public class WorkspaceOrderDocumentService : IWorkspaceOrderDocumentService, IWorkspaceOrderDocumentProcessingService
+public class WorkspaceOrderDocumentService : IWorkspaceOrderDocumentService, IWorkspaceOrderDocumentProcessingService, IWorkspaceOrderDocumentWorkerService
 {
     private const string TemplateVersion = "order-v1";
 
@@ -62,71 +62,143 @@ public class WorkspaceOrderDocumentService : IWorkspaceOrderDocumentService, IWo
         string initiatedByUserId,
         CancellationToken cancellationToken = default)
     {
+        var workItem = await PrepareWorkItemAsync(proposalId, initiatedByUserId, cancellationToken);
+
+        if (string.Equals(workItem.Status, "ready", StringComparison.OrdinalIgnoreCase))
+        {
+            var proposal = await _workspaceOrderRepository.GetProposalByIdAsync(proposalId)
+                ?? throw new KeyNotFoundException("Order was not found.");
+            var document = await _workspaceOrderRepository.GetProposalDocumentByProposalIdAsync(proposalId)
+                ?? throw new KeyNotFoundException("Order document was not found.");
+            return MapDocument(document, proposal);
+        }
+
+        try
+        {
+            var pdfBytes = await _orderPdfGenerator.GenerateAsync(workItem.Payload, cancellationToken);
+            return await CompleteWorkItemAsync(proposalId, new WorkspaceOrderDocumentCompletionRequestDto
+            {
+                InitiatedByUserId = initiatedByUserId,
+                Status = "ready",
+                FileName = workItem.FileName,
+                ContentType = "application/pdf",
+                PdfBase64 = Convert.ToBase64String(pdfBytes)
+            }, cancellationToken);
+        }
+        catch (Exception ex)
+        {
+            return await CompleteWorkItemAsync(proposalId, new WorkspaceOrderDocumentCompletionRequestDto
+            {
+                InitiatedByUserId = initiatedByUserId,
+                Status = "failed",
+                FileName = workItem.FileName,
+                ErrorMessage = ex.Message
+            }, cancellationToken);
+        }
+    }
+
+    public async Task<WorkspaceOrderDocumentWorkItemDto> PrepareWorkItemAsync(
+        Guid proposalId,
+        string initiatedByUserId,
+        CancellationToken cancellationToken = default)
+    {
         var proposal = await _workspaceOrderRepository.GetProposalByIdAsync(proposalId)
             ?? throw new KeyNotFoundException("Order was not found.");
 
         var document = await _workspaceOrderRepository.GetProposalDocumentByProposalIdAsync(proposal.Id);
+        var payload = BuildPayload(proposal);
+        var fileName = BuildFileName(proposal.OrderNumber);
 
         if (document?.AppMedia is not null && string.Equals(document.Status, "ready", StringComparison.OrdinalIgnoreCase))
         {
-            return MapDocument(document, proposal);
+            return new WorkspaceOrderDocumentWorkItemDto
+            {
+                ProposalId = proposal.Id,
+                InitiatedByUserId = initiatedByUserId,
+                Status = "ready",
+                FileName = fileName,
+                Payload = payload
+            };
         }
 
-        document = await UpsertDocumentStateAsync(proposal, initiatedByUserId, document, "processing", generatedAt: null, errorMessage: null, cancellationToken);
+        await UpsertDocumentStateAsync(proposal, initiatedByUserId, document, "processing", generatedAt: null, errorMessage: null, cancellationToken);
 
-        try
+        return new WorkspaceOrderDocumentWorkItemDto
         {
-            var payload = BuildPayload(proposal);
-            var fileName = BuildFileName(proposal.OrderNumber);
-            var pdfBytes = await _orderPdfGenerator.GenerateAsync(payload, cancellationToken);
-            var appMedia = document.AppMediaId.HasValue
-                ? await _appMediaRepository.GetByIdAsync(document.AppMediaId.Value)
-                : null;
+            ProposalId = proposal.Id,
+            InitiatedByUserId = initiatedByUserId,
+            Status = "processing",
+            FileName = fileName,
+            Payload = payload
+        };
+    }
 
-            if (appMedia is null)
-            {
-                appMedia = new AppMedia
-                {
-                    FileName = fileName,
-                    ContentType = "application/pdf",
-                    Data = pdfBytes,
-                    Size = pdfBytes.LongLength,
-                    MediaType = MediaType.Document
-                };
+    public async Task<WorkspaceOrderDocumentDto> CompleteWorkItemAsync(
+        Guid proposalId,
+        WorkspaceOrderDocumentCompletionRequestDto request,
+        CancellationToken cancellationToken = default)
+    {
+        var proposal = await _workspaceOrderRepository.GetProposalByIdAsync(proposalId)
+            ?? throw new KeyNotFoundException("Order was not found.");
 
-                await _appMediaRepository.AddAsync(appMedia);
-            }
-            else
-            {
-                appMedia.FileName = fileName;
-                appMedia.ContentType = "application/pdf";
-                appMedia.Data = pdfBytes;
-                appMedia.Size = pdfBytes.LongLength;
-                appMedia.MediaType = MediaType.Document;
-                _appMediaRepository.Update(appMedia);
-            }
+        var document = await _workspaceOrderRepository.GetProposalDocumentByProposalIdAsync(proposal.Id)
+            ?? await UpsertDocumentStateAsync(proposal, request.InitiatedByUserId, null, "processing", generatedAt: null, errorMessage: null, cancellationToken);
 
-            document.AppMediaId = appMedia.Id;
-            document.AppMedia = appMedia;
-            document.Status = "ready";
-            document.GeneratedAt = DateTime.UtcNow;
-            document.ErrorMessage = null;
-
-            _workspaceOrderRepository.UpdateProposalDocument(document);
-            await _unitOfWork.CommitAsync();
-
-            return MapDocument(document, proposal);
-        }
-        catch (Exception ex)
+        if (string.Equals(request.Status, "failed", StringComparison.OrdinalIgnoreCase))
         {
             document.Status = "failed";
-            document.ErrorMessage = ex.Message;
+            document.ErrorMessage = string.IsNullOrWhiteSpace(request.ErrorMessage) ? "PDF generation failed." : request.ErrorMessage;
             document.GeneratedAt = null;
             _workspaceOrderRepository.UpdateProposalDocument(document);
             await _unitOfWork.CommitAsync();
-
             return MapDocument(document, proposal);
         }
+
+        if (string.IsNullOrWhiteSpace(request.PdfBase64))
+        {
+            throw new InvalidOperationException("Order PDF payload is missing.");
+        }
+
+        var pdfBytes = Convert.FromBase64String(request.PdfBase64);
+        var fileName = string.IsNullOrWhiteSpace(request.FileName) ? BuildFileName(proposal.OrderNumber) : request.FileName;
+        var contentType = string.IsNullOrWhiteSpace(request.ContentType) ? "application/pdf" : request.ContentType;
+        var appMedia = document.AppMediaId.HasValue
+            ? await _appMediaRepository.GetByIdAsync(document.AppMediaId.Value)
+            : null;
+
+        if (appMedia is null)
+        {
+            appMedia = new AppMedia
+            {
+                FileName = fileName,
+                ContentType = contentType,
+                Data = pdfBytes,
+                Size = pdfBytes.LongLength,
+                MediaType = MediaType.Document
+            };
+
+            await _appMediaRepository.AddAsync(appMedia);
+        }
+        else
+        {
+            appMedia.FileName = fileName;
+            appMedia.ContentType = contentType;
+            appMedia.Data = pdfBytes;
+            appMedia.Size = pdfBytes.LongLength;
+            appMedia.MediaType = MediaType.Document;
+            _appMediaRepository.Update(appMedia);
+        }
+
+        document.AppMediaId = appMedia.Id;
+        document.AppMedia = appMedia;
+        document.Status = "ready";
+        document.GeneratedAt = DateTime.UtcNow;
+        document.ErrorMessage = null;
+
+        _workspaceOrderRepository.UpdateProposalDocument(document);
+        await _unitOfWork.CommitAsync();
+
+        return MapDocument(document, proposal);
     }
 
     public async Task<WorkspaceOrderDocumentDownloadDto> DownloadOrderDocumentAsync(

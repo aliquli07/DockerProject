@@ -1,6 +1,6 @@
-namespace FreelanceAze_Backend.Infrastructure.Services.Messaging;
+namespace FreelanceAze_Backend.Infrastructure.Messaging.RabbitMq.OrderDocuments;
 
-internal sealed class RabbitMqOrderDocumentMessage
+internal sealed class OrderDocumentQueueMessage
 {
     public Guid ProposalId { get; set; }
     public string InitiatedByUserId { get; set; } = string.Empty;

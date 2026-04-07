@@ -10,4 +10,9 @@ public class ReferenceDataService : IReferenceDataService
     {
         return CountryPhoneCatalog.GetCountries();
     }
+
+    public IReadOnlyList<LanguageReferenceItemDto> GetLanguages()
+    {
+        return LanguageCatalog.GetLanguages();
+    }
 }

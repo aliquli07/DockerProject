@@ -36,6 +36,7 @@ public static class ServiceRegistration
         services.AddSignalR();
 
         services.AddScoped<AuditTrailActionFilter>();
+        services.AddScoped<InternalServiceTokenFilter>();
         services.AddControllers(options =>
             {
                 options.Filters.AddService<AuditTrailActionFilter>();

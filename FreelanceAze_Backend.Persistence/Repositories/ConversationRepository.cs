@@ -37,7 +37,9 @@ public class ConversationRepository(AppDbContext context)
     private IQueryable<Conversation> ConversationQuery(bool asNoTracking = false) =>
         ActiveQuery(asNoTracking)
             .Include(conversation => conversation.UserOne)
+                .ThenInclude(user => user.TalentProfile)
             .Include(conversation => conversation.UserTwo)
+                .ThenInclude(user => user.TalentProfile)
             .Include(conversation => conversation.Messages.Where(message => !message.IsDeleted))
                 .ThenInclude(message => message.SenderUser);
 }

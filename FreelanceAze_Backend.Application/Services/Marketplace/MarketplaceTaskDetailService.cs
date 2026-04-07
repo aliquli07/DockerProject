@@ -110,7 +110,7 @@ public sealed class MarketplaceTaskDetailService
             Sales = Math.Max(5, profile.User.JobPosts.Count),
             Views = Math.Max(48, profile.User.JobPosts.Count * 12),
             Summary = string.IsNullOrWhiteSpace(profile.Bio)
-                ? $"{card.Name} verified member olaraq {profile.MainSkill} istiqamÉ™tindÉ™ Ã§evik vÉ™ tÉ™miz delivery tÉ™qdim edir."
+                ? $"{card.Name} verified member olaraq {profile.MainSkill} istiqametinde cevik ve temiz delivery teqdim edir."
                 : profile.Bio!,
             Packages =
             [
@@ -119,7 +119,7 @@ public sealed class MarketplaceTaskDetailService
                     Key = "starter",
                     Name = "Starter",
                     Price = Math.Round(rate * 2, 0),
-                    Description = "QÄ±sa scope vÉ™ sÃ¼rÉ™tli kickoff Ã¼Ã§Ã¼n giriÅŸ paketi.",
+                    Description = "Qisa scope ve suretli kickoff ucun giris paketi.",
                     Delivery = "3 days",
                     Revisions = "1 revision"
                 },
@@ -128,7 +128,7 @@ public sealed class MarketplaceTaskDetailService
                     Key = "growth",
                     Name = "Growth",
                     Price = Math.Round(rate * 5, 0),
-                    Description = "Æsas delivery mÉ™rhÉ™lÉ™lÉ™ri vÉ™ daha detallÄ± É™mÉ™kdaÅŸlÄ±q axÄ±nÄ±.",
+                    Description = "Esas delivery merheleleri ve daha detallı emekdasliq axini.",
                     Delivery = "7 days",
                     Revisions = "3 revisions"
                 },
@@ -137,7 +137,7 @@ public sealed class MarketplaceTaskDetailService
                     Key = "scale",
                     Name = "Scale",
                     Price = Math.Round(rate * 9, 0),
-                    Description = "Daha geniÅŸ scope vÉ™ Ã§ox addÄ±mlÄ± koordinasiya Ã¼Ã§Ã¼n premium paket.",
+                    Description = "Daha genis scope ve cox addimli koordinasiya ucun premium paket.",
                     Delivery = "14 days",
                     Revisions = "Unlimited revisions"
                 }
@@ -157,26 +157,26 @@ public sealed class MarketplaceTaskDetailService
             ],
             Overview =
             [
-                $"{card.Name} Ã¼Ã§Ã¼n É™sas fokus daha tÉ™miz briefing, Ã§evik icra vÉ™ stabil kommunikasiya ritmidir.",
-                "Bu xidmÉ™t scope-un formalaÅŸdÄ±rÄ±lmasÄ±, prioritetlÉ™rin yÄ±ÄŸÄ±lmasÄ± vÉ™ delivery gÃ¶zlÉ™ntilÉ™rinin aydÄ±nlaÅŸdÄ±rÄ±lmasÄ± Ã¼Ã§Ã¼n uyÄŸundur.",
-                "Ä°ÅŸ axÄ±nÄ± sadÉ™ saxlanÄ±lÄ±r: kickoff, ara yoxlama vÉ™ final tÉ™hvil addÄ±mlarÄ± Ã¶ncÉ™dÉ™n planlaÅŸdÄ±rÄ±lÄ±r."
+                $"{card.Name} ucun esas fokus daha temiz briefing, cevik icra ve stabil kommunikasiya ritmidir.",
+                "Bu xidmet scope-un formalasdirilmasi, prioritetlerin yigilmasi ve delivery gozlentilerinin aydinlasdirilmasi ucun uygundur.",
+                "Is axini sade saxlanilir: kickoff, ara yoxlama ve final tehvil addimlari onceden planlasdirilir."
             ],
             Faqs =
             [
                 new TaskFaqDto
                 {
                     Question = "How does the collaboration start?",
-                    Answer = "Scope vÉ™ É™sas gÃ¶zlÉ™ntilÉ™r tÉ™sdiqlÉ™ndikdÉ™n sonra mesajlaÅŸma vÉ™ delivery planÄ± ilÉ™ baÅŸlanÄ±r."
+                    Answer = "Scope ve esas gozlentiler tesdiqlendikden sonra mesajlasma ve delivery plani ile baslanir."
                 },
                 new TaskFaqDto
                 {
                     Question = "Can the package be adjusted?",
-                    Answer = "BÉ™li, paketlÉ™r kickoff mÉ™rhÉ™lÉ™sindÉ™ layihÉ™nin Ã¶lÃ§Ã¼sÃ¼nÉ™ uyÄŸun yÄ±ÄŸcam ÅŸÉ™kildÉ™ yenilÉ™nÉ™ bilÉ™r."
+                    Answer = "Beli, paketler kickoff merhelesinde layihenin olcusune uygun yigilcam sekilde yenilene biler."
                 },
                 new TaskFaqDto
                 {
                     Question = "What makes this flow different?",
-                    Answer = "Verified profil, birlÉ™ÅŸmiÅŸ messages vÉ™ sadÉ™ order gÃ¶rÃ¼nÃ¼ÅŸÃ¼ É™mÉ™kdaÅŸlÄ±ÄŸÄ± daha ÅŸÉ™ffaf edir."
+                    Answer = "Verified profil, birlesmis messages ve sade order gorunusu emekdasligi daha seffaf edir."
                 }
             ],
             Tags =

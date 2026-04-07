@@ -11,9 +11,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\FreelanceAze_Backend.Application\FreelanceAze_Backend.Application.csproj" />
     <ProjectReference Include="..\FreelanceAze_Backend.Infrastructure\FreelanceAze_Backend.Infrastructure.csproj" />
-    <ProjectReference Include="..\FreelanceAze_Backend.Persistence\FreelanceAze_Backend.Persistence.csproj" />
   </ItemGroup>
 
 </Project>

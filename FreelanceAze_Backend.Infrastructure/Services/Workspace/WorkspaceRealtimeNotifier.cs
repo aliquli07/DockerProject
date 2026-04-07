@@ -3,8 +3,10 @@ using System.Net.WebSockets;
 using System.Security.Claims;
 using System.Text;
 using System.Text.Json;
+using FreelanceAze_Backend.Application.Interfaces.Repositories;
 using FreelanceAze_Backend.Application.Interfaces.Infrastructure;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace FreelanceAze_Backend.Infrastructure.Services.Workspace;
 
@@ -12,6 +14,12 @@ public class WorkspaceRealtimeNotifier : IWorkspaceRealtimeNotifier
 {
     private readonly ConcurrentDictionary<string, ConcurrentDictionary<Guid, WorkspaceSocketConnection>> _connections = new();
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
+    private readonly IServiceScopeFactory _serviceScopeFactory;
+
+    public WorkspaceRealtimeNotifier(IServiceScopeFactory serviceScopeFactory)
+    {
+        _serviceScopeFactory = serviceScopeFactory;
+    }
 
     public async Task HandleConnectionAsync(HttpContext context)
     {
@@ -35,7 +43,7 @@ public class WorkspaceRealtimeNotifier : IWorkspaceRealtimeNotifier
 
         try
         {
-            await ReceiveLoopAsync(socket, context.RequestAborted);
+            await ReceiveLoopAsync(socket, userId, context.RequestAborted);
         }
         finally
         {
@@ -121,7 +129,7 @@ public class WorkspaceRealtimeNotifier : IWorkspaceRealtimeNotifier
         }
     }
 
-    private static async Task ReceiveLoopAsync(WebSocket socket, CancellationToken cancellationToken)
+    private async Task ReceiveLoopAsync(WebSocket socket, string userId, CancellationToken cancellationToken)
     {
         var buffer = new byte[1024];
 
@@ -131,6 +139,60 @@ public class WorkspaceRealtimeNotifier : IWorkspaceRealtimeNotifier
 
             if (result.MessageType == WebSocketMessageType.Close)
                 break;
+
+            if (result.MessageType != WebSocketMessageType.Text || result.Count <= 0)
+                continue;
+
+            var rawPayload = Encoding.UTF8.GetString(buffer, 0, result.Count);
+            await HandleInboundPayloadAsync(userId, rawPayload, cancellationToken);
+        }
+    }
+
+    private async Task HandleInboundPayloadAsync(string userId, string rawPayload, CancellationToken cancellationToken)
+    {
+        WorkspaceTypingEnvelope? payload;
+
+        try
+        {
+            payload = JsonSerializer.Deserialize<WorkspaceTypingEnvelope>(rawPayload, JsonOptions);
+        }
+        catch
+        {
+            return;
+        }
+
+        if (!string.Equals(payload?.Type, "conversation.typing", StringComparison.OrdinalIgnoreCase) ||
+            payload.ConversationId == Guid.Empty)
+        {
+            return;
+        }
+
+        using var scope = _serviceScopeFactory.CreateScope();
+        var conversationRepository = scope.ServiceProvider.GetRequiredService<IConversationRepository>();
+        var conversation = await conversationRepository.GetByIdForUserAsync(payload.ConversationId, userId);
+
+        if (conversation is null)
+            return;
+
+        var recipientUserIds = new[]
+            {
+                conversation.UserOneId,
+                conversation.UserTwoId
+            }
+            .Where(id => !string.Equals(id, userId, StringComparison.Ordinal))
+            .Distinct(StringComparer.Ordinal)
+            .ToList();
+
+        if (recipientUserIds.Count == 0)
+            return;
+
+        var outboundPayload = JsonSerializer.Serialize(
+            new WorkspaceTypingEventEnvelope("conversation.typing", payload.ConversationId, userId, payload.IsTyping),
+            JsonOptions);
+
+        foreach (var recipientUserId in recipientUserIds)
+        {
+            await SendToUserAsync(recipientUserId, outboundPayload, cancellationToken);
         }
     }
 
@@ -146,4 +208,6 @@ public class WorkspaceRealtimeNotifier : IWorkspaceRealtimeNotifier
     }
 
     private sealed record WorkspaceRealtimeEnvelope(string Type, Guid ConversationId);
+    private sealed record WorkspaceTypingEnvelope(string Type, Guid ConversationId, bool IsTyping);
+    private sealed record WorkspaceTypingEventEnvelope(string Type, Guid ConversationId, string SenderUserId, bool IsTyping);
 }

@@ -1,6 +1,6 @@
-namespace FreelanceAze_Backend.Infrastructure.Settings;
+namespace FreelanceAze_Backend.Infrastructure.Messaging.RabbitMq.Configuration;
 
-public class RabbitMqSettings
+public sealed class RabbitMqSettings
 {
     public bool Enabled { get; set; }
     public string Host { get; set; } = "localhost";

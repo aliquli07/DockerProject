@@ -146,6 +146,7 @@ public class WorkspaceMessageService : IWorkspaceMessageService
                 ? $"Conversation with {GetDisplayName(otherUser)}"
                 : conversation.Title,
             Participant = GetDisplayName(otherUser),
+            AvatarUrl = ResolveAvatarUrl(otherUser),
             Role = "user",
             UnreadCount = messages.Count(message => IsUnread(message, currentUserId, lastReadAt)),
             LastMessage = lastMessage?.Text ?? string.Empty,
@@ -218,6 +219,17 @@ public class WorkspaceMessageService : IWorkspaceMessageService
             return fullName;
 
         return user.UserName ?? user.Email ?? "User";
+    }
+
+    private static string ResolveAvatarUrl(AppUser user)
+    {
+        if (!string.IsNullOrWhiteSpace(user.AvatarUrl))
+            return user.AvatarUrl.Trim();
+
+        if (!string.IsNullOrWhiteSpace(user.TalentProfile?.ImageUrl))
+            return user.TalentProfile.ImageUrl.Trim();
+
+        return string.Empty;
     }
 
     private static string FormatDate(DateTime value)

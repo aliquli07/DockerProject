@@ -36,6 +36,25 @@ public class WorkspaceOrderDocumentPayloadDto
     public List<string> Highlights { get; set; } = new();
 }
 
+public class WorkspaceOrderDocumentWorkItemDto
+{
+    public Guid ProposalId { get; set; }
+    public string InitiatedByUserId { get; set; } = string.Empty;
+    public string Status { get; set; } = string.Empty;
+    public string FileName { get; set; } = string.Empty;
+    public WorkspaceOrderDocumentPayloadDto Payload { get; set; } = new();
+}
+
+public class WorkspaceOrderDocumentCompletionRequestDto
+{
+    public string InitiatedByUserId { get; set; } = string.Empty;
+    public string Status { get; set; } = string.Empty;
+    public string FileName { get; set; } = string.Empty;
+    public string ContentType { get; set; } = "application/pdf";
+    public string? PdfBase64 { get; set; }
+    public string? ErrorMessage { get; set; }
+}
+
 public class WorkspaceOrderPartyDto
 {
     public string UserId { get; set; } = string.Empty;

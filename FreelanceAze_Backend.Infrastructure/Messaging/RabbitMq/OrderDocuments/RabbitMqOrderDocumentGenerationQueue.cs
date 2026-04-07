@@ -1,44 +1,32 @@
 using System.Text.Json;
 using FreelanceAze_Backend.Application.Interfaces.Infrastructure;
-using FreelanceAze_Backend.Application.Interfaces.Services.Workspace;
-using FreelanceAze_Backend.Infrastructure.Settings;
-using Microsoft.Extensions.DependencyInjection;
+using FreelanceAze_Backend.Infrastructure.Messaging.RabbitMq.Configuration;
+using FreelanceAze_Backend.Infrastructure.Messaging.RabbitMq.Connections;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using RabbitMQ.Client;
 
-namespace FreelanceAze_Backend.Infrastructure.Services.Messaging;
+namespace FreelanceAze_Backend.Infrastructure.Messaging.RabbitMq.OrderDocuments;
 
 internal sealed class RabbitMqOrderDocumentGenerationQueue : IOrderDocumentGenerationQueue
 {
     private readonly RabbitMqConnectionFactoryProvider _connectionFactoryProvider;
     private readonly ILogger<RabbitMqOrderDocumentGenerationQueue> _logger;
     private readonly RabbitMqSettings _settings;
-    private readonly IServiceScopeFactory _scopeFactory;
 
     public RabbitMqOrderDocumentGenerationQueue(
         RabbitMqConnectionFactoryProvider connectionFactoryProvider,
         IOptions<RabbitMqSettings> rabbitMqOptions,
-        IServiceScopeFactory scopeFactory,
         ILogger<RabbitMqOrderDocumentGenerationQueue> logger)
     {
         _connectionFactoryProvider = connectionFactoryProvider;
-        _scopeFactory = scopeFactory;
         _logger = logger;
         _settings = rabbitMqOptions.Value;
     }
 
-    public async Task EnqueueAsync(Guid proposalId, string initiatedByUserId, CancellationToken cancellationToken = default)
+    public Task EnqueueAsync(Guid proposalId, string initiatedByUserId, CancellationToken cancellationToken = default)
     {
-        if (!_settings.Enabled)
-        {
-            using var scope = _scopeFactory.CreateScope();
-            var processor = scope.ServiceProvider.GetRequiredService<IWorkspaceOrderDocumentProcessingService>();
-            await processor.ProcessOrderDocumentAsync(proposalId, initiatedByUserId, cancellationToken);
-            return;
-        }
-
-        var message = new RabbitMqOrderDocumentMessage
+        var message = new OrderDocumentQueueMessage
         {
             ProposalId = proposalId,
             InitiatedByUserId = initiatedByUserId,
@@ -49,26 +37,11 @@ internal sealed class RabbitMqOrderDocumentGenerationQueue : IOrderDocumentGener
         using var connection = _connectionFactoryProvider.Create().CreateConnection();
         using var channel = connection.CreateModel();
 
-        channel.ExchangeDeclare(
-            exchange: _settings.ExchangeName,
-            type: ExchangeType.Direct,
-            durable: true,
-            autoDelete: false);
-
-        channel.QueueDeclare(
-            queue: _settings.OrderDocumentQueueName,
-            durable: true,
-            exclusive: false,
-            autoDelete: false);
-
-        channel.QueueBind(
-            queue: _settings.OrderDocumentQueueName,
-            exchange: _settings.ExchangeName,
-            routingKey: _settings.OrderDocumentRoutingKey);
+        OrderDocumentQueueTopology.EnsureConfigured(channel, _settings);
 
         var properties = channel.CreateBasicProperties();
         properties.Persistent = true;
-        properties.MessageId = $"{proposalId:N}";
+        properties.MessageId = proposalId.ToString("N");
         properties.Type = _settings.OrderDocumentRoutingKey;
         properties.Timestamp = new AmqpTimestamp(DateTimeOffset.UtcNow.ToUnixTimeSeconds());
 
@@ -79,5 +52,6 @@ internal sealed class RabbitMqOrderDocumentGenerationQueue : IOrderDocumentGener
             body: payload);
 
         _logger.LogInformation("Queued order document generation for proposal {ProposalId}.", proposalId);
+        return Task.CompletedTask;
     }
 }

@@ -74,7 +74,7 @@ public sealed class MarketplaceContentQueryService
                 return new CategoryOverviewItemDto
                 {
                     Title = category.Name,
-                    Description = $"{category.Name} istiqamÉ™tindÉ™ verified member-lÉ™r, delivery vÉ™ É™mÉ™kdaÅŸlÄ±q axÄ±nÄ± bir yerdÉ™dir.",
+                    Description = $"{category.Name} istiqametinde verified member-ler, delivery ve emekdasliq axini bir yerdedir.",
                     Emoji = MarketplaceContentSupport.ResolveCategoryEmoji(category.Name),
                     ProjectCount = category.JobPosts.Count(job => job.Visibility == JobVisibility.Visible) + relatedProfiles.Count,
                     AverageRate = MarketplaceContentSupport.FormatMoney(averageRate) + "/hr",

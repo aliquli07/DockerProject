@@ -2,7 +2,6 @@ FROM mcr.microsoft.com/dotnet/sdk:8.0 AS build
 WORKDIR /src
 
 COPY ["FreelanceAze_Backend.sln", "./"]
-COPY ["FreelanceAze_Backend.Api/FreelanceAze_Backend.Api.csproj", "FreelanceAze_Backend.Api/"]
 COPY ["FreelanceAze_Backend.Application/FreelanceAze_Backend.Application.csproj", "FreelanceAze_Backend.Application/"]
 COPY ["FreelanceAze_Backend.Domain/FreelanceAze_Backend.Domain.csproj", "FreelanceAze_Backend.Domain/"]
 COPY ["FreelanceAze_Backend.Infrastructure/FreelanceAze_Backend.Infrastructure.csproj", "FreelanceAze_Backend.Infrastructure/"]
@@ -14,7 +13,7 @@ RUN dotnet restore "FreelanceAze_Backend.Worker/FreelanceAze_Backend.Worker.cspr
 COPY . .
 RUN dotnet publish "FreelanceAze_Backend.Worker/FreelanceAze_Backend.Worker.csproj" -c Release -o /app/publish /p:UseAppHost=false
 
-FROM mcr.microsoft.com/dotnet/runtime:8.0 AS final
+FROM mcr.microsoft.com/dotnet/aspnet:8.0 AS final
 WORKDIR /app
 
 COPY --from=build /app/publish .

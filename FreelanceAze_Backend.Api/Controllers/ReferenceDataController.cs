@@ -24,4 +24,12 @@ public class ReferenceDataController : ControllerBase
         var result = _referenceDataService.GetCountries();
         return Ok(ApiResponse<IReadOnlyList<CountryReferenceItemDto>>.Succeed(result));
     }
+
+    [HttpGet("languages")]
+    [AllowAnonymous]
+    public IActionResult GetLanguages()
+    {
+        var result = _referenceDataService.GetLanguages();
+        return Ok(ApiResponse<IReadOnlyList<LanguageReferenceItemDto>>.Succeed(result));
+    }
 }

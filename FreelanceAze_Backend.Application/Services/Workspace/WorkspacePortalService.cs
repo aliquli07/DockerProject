@@ -179,7 +179,7 @@ public class WorkspacePortalService : IWorkspacePortalService
 
         return new WalletSummaryDto
         {
-            AvailableBalance = FormatMoney(Math.Max(available, 0)),
+            AvailableBalance = FormatMoney(available),
             PendingClearance = FormatMoney(pending),
             ThisMonthInflow = FormatMoney(thisMonth)
         };
@@ -641,7 +641,9 @@ public class WorkspacePortalService : IWorkspacePortalService
 
     private static string FormatMoney(decimal amount)
     {
-        return $"${Math.Round(amount, 2):0.##}";
+        var roundedAmount = Math.Round(amount, 2);
+        var sign = roundedAmount < 0 ? "-" : string.Empty;
+        return $"{sign}${Math.Abs(roundedAmount):0.##}";
     }
 
     private static string FormatDate(DateTime dateTime)

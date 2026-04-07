@@ -4,10 +4,10 @@ using FreelanceAze_Backend.Application.Interfaces.Services.Audit;
 using FreelanceAze_Backend.Application.Interfaces.Services.Auth;
 using FreelanceAze_Backend.Application.Interfaces.Services.Workspace;
 using FreelanceAze_Backend.Domain.Entities;
+using FreelanceAze_Backend.Infrastructure.Messaging.RabbitMq;
 using FreelanceAze_Backend.Infrastructure.Services.Audit;
 using FreelanceAze_Backend.Infrastructure.Services.Documents;
 using FreelanceAze_Backend.Infrastructure.Services.Email;
-using FreelanceAze_Backend.Infrastructure.Services.Messaging;
 using FreelanceAze_Backend.Infrastructure.Services.Payments;
 using FreelanceAze_Backend.Infrastructure.Services.Identity;
 using FreelanceAze_Backend.Infrastructure.Services.Notifications;
@@ -18,6 +18,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
+using System.Net.Http.Headers;
 
 namespace FreelanceAze_Backend.Infrastructure;
 
@@ -77,14 +78,21 @@ public static class DependencyInjection
         IConfiguration configuration,
         bool registerQueueConsumer = false)
     {
-        services.Configure<RabbitMqSettings>(configuration.GetSection("RabbitMqSettings"));
-        services.AddSingleton<RabbitMqConnectionFactoryProvider>();
+        services.Configure<OrderDocumentWorkerSettings>(configuration.GetSection("OrderDocumentWorkerSettings"));
         services.AddSingleton<IOrderPdfGenerator, JsonTemplateOrderPdfGenerator>();
-        services.AddScoped<IOrderDocumentGenerationQueue, RabbitMqOrderDocumentGenerationQueue>();
+        services.AddOrderDocumentRabbitMqMessaging(configuration, registerQueueConsumer);
 
         if (registerQueueConsumer)
         {
-            services.AddHostedService<RabbitMqOrderDocumentConsumerHostedService>();
+            services.AddHttpClient<OrderDocumentWorkerApiClient>((serviceProvider, client) =>
+            {
+                var settings = serviceProvider.GetRequiredService<IOptions<OrderDocumentWorkerSettings>>().Value;
+                client.BaseAddress = new Uri(settings.ApiBaseUrl);
+                client.Timeout = TimeSpan.FromSeconds(settings.HttpTimeoutSeconds <= 0 ? 60 : settings.HttpTimeoutSeconds);
+                client.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
+                client.DefaultRequestHeaders.Add(OrderDocumentWorkerSettings.HeaderName, settings.InternalToken);
+            });
+            services.AddScoped<OrderDocumentWorkerJobProcessor>();
         }
 
         return services;

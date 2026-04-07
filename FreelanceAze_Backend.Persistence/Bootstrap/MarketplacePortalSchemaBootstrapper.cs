@@ -203,34 +203,6 @@ BEGIN
     ADD [ExpiresAt] datetime2 NULL;
 END;
 
-IF OBJECT_ID(N'[dbo].[PasswordResetCodes]', N'U') IS NULL
-BEGIN
-    CREATE TABLE [dbo].[PasswordResetCodes](
-        [Id] uniqueidentifier NOT NULL PRIMARY KEY,
-        [CreatedAt] datetime2 NOT NULL,
-        [UpdatedAt] datetime2 NULL,
-        [IsDeleted] bit NOT NULL CONSTRAINT [DF_PasswordResetCodes_IsDeleted] DEFAULT 0,
-        [UserId] nvarchar(450) NOT NULL,
-        [Email] nvarchar(256) NOT NULL,
-        [Code] nvarchar(4) NOT NULL,
-        [ResetToken] nvarchar(1024) NOT NULL,
-        [ExpiresAt] datetime2 NOT NULL,
-        [IsUsed] bit NOT NULL CONSTRAINT [DF_PasswordResetCodes_IsUsed] DEFAULT 0,
-        [UsedAt] datetime2 NULL,
-        CONSTRAINT [FK_PasswordResetCodes_AspNetUsers_UserId] FOREIGN KEY ([UserId]) REFERENCES [dbo].[AspNetUsers]([Id]) ON DELETE CASCADE
-    );
-END;
-
-IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'IX_PasswordResetCodes_UserId_IsUsed_ExpiresAt')
-BEGIN
-    CREATE INDEX [IX_PasswordResetCodes_UserId_IsUsed_ExpiresAt] ON [dbo].[PasswordResetCodes]([UserId], [IsUsed], [ExpiresAt]);
-END;
-
-IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'IX_PasswordResetCodes_Email_Code_IsUsed_ExpiresAt')
-BEGIN
-    CREATE INDEX [IX_PasswordResetCodes_Email_Code_IsUsed_ExpiresAt] ON [dbo].[PasswordResetCodes]([Email], [Code], [IsUsed], [ExpiresAt]);
-END;
-
 IF EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'IX_JobPosts_UserId_Status_Visibility')
 AND NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'IX_JobPosts_UserId_Status_Visibility_ExpiresAt')
 BEGIN
