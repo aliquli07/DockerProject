@@ -1,4 +1,7 @@
 using FreelanceAze_Backend.Api.Extensions;
+using FreelanceAze_Backend.Infrastructure.Configuration;
+
+EnvironmentBootstrapper.LoadDotEnv();
 
 var builder = WebApplication.CreateBuilder(args);
 

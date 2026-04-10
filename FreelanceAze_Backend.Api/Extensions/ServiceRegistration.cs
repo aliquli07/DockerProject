@@ -15,6 +15,7 @@ using FreelanceAze_Backend.Persistence.Context;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 
 namespace FreelanceAze_Backend.Api.Extensions;
 
@@ -26,8 +27,15 @@ public static class ServiceRegistration
     {
         services.AddFrontendCors(configuration);
         services.AddPersistenceServices(configuration);
-        services.Configure<AppUrlSettings>(configuration.GetSection("AppUrlSettings"));
-        services.Configure<JwtSettings>(configuration.GetSection("JwtSettings"));
+        services.AddOptions<AppUrlSettings>()
+            .Bind(configuration.GetSection("AppUrlSettings"))
+            .ValidateDataAnnotations()
+            .Validate(settings => Uri.TryCreate(settings.FrontendBaseUrl, UriKind.Absolute, out _), "AppUrlSettings:FrontendBaseUrl must be an absolute URL.")
+            .ValidateOnStart();
+        services.AddOptions<JwtSettings>()
+            .Bind(configuration.GetSection("JwtSettings"))
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
 
         services.AddHttpContextAccessor();
         services.AddApplicationServices();

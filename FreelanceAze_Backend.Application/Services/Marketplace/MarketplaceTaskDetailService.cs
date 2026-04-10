@@ -110,7 +110,7 @@ public sealed class MarketplaceTaskDetailService
             Sales = Math.Max(5, profile.User.JobPosts.Count),
             Views = Math.Max(48, profile.User.JobPosts.Count * 12),
             Summary = string.IsNullOrWhiteSpace(profile.Bio)
-                ? $"{card.Name} verified member olaraq {profile.MainSkill} istiqametinde cevik ve temiz delivery teqdim edir."
+                ? $"{card.Name} təsdiqlənmiş üzv kimi {profile.MainSkill} istiqamətində çevik icra və aydın əməkdaşlıq axını təqdim edir."
                 : profile.Bio!,
             Packages =
             [
@@ -119,7 +119,7 @@ public sealed class MarketplaceTaskDetailService
                     Key = "starter",
                     Name = "Starter",
                     Price = Math.Round(rate * 2, 0),
-                    Description = "Qisa scope ve suretli kickoff ucun giris paketi.",
+                    Description = "Qısa scope və sürətli başlanğıc üçün giriş paketi.",
                     Delivery = "3 days",
                     Revisions = "1 revision"
                 },
@@ -128,7 +128,7 @@ public sealed class MarketplaceTaskDetailService
                     Key = "growth",
                     Name = "Growth",
                     Price = Math.Round(rate * 5, 0),
-                    Description = "Esas delivery merheleleri ve daha detallı emekdasliq axini.",
+                    Description = "Əsas delivery mərhələləri və daha detallı əməkdaşlıq axını.",
                     Delivery = "7 days",
                     Revisions = "3 revisions"
                 },
@@ -137,7 +137,7 @@ public sealed class MarketplaceTaskDetailService
                     Key = "scale",
                     Name = "Scale",
                     Price = Math.Round(rate * 9, 0),
-                    Description = "Daha genis scope ve cox addimli koordinasiya ucun premium paket.",
+                    Description = "Daha geniş scope və çoxaddımlı koordinasiya üçün premium paket.",
                     Delivery = "14 days",
                     Revisions = "Unlimited revisions"
                 }
@@ -157,26 +157,26 @@ public sealed class MarketplaceTaskDetailService
             ],
             Overview =
             [
-                $"{card.Name} ucun esas fokus daha temiz briefing, cevik icra ve stabil kommunikasiya ritmidir.",
-                "Bu xidmet scope-un formalasdirilmasi, prioritetlerin yigilmasi ve delivery gozlentilerinin aydinlasdirilmasi ucun uygundur.",
-                "Is axini sade saxlanilir: kickoff, ara yoxlama ve final tehvil addimlari onceden planlasdirilir."
+                $"{card.Name} üçün əsas fokus daha təmiz brifinq, çevik icra və sabit kommunikasiya ritmidir.",
+                "Bu xidmət scope-un formalaşdırılması, prioritetlərin müəyyənləşdirilməsi və icra gözləntilərinin aydınlaşdırılması üçün uyğundur.",
+                "İş axını sadə saxlanılır: kickoff, aralıq yoxlama və final təhvil addımları öncədən planlaşdırılır."
             ],
             Faqs =
             [
                 new TaskFaqDto
                 {
                     Question = "How does the collaboration start?",
-                    Answer = "Scope ve esas gozlentiler tesdiqlendikden sonra mesajlasma ve delivery plani ile baslanir."
+                    Answer = "Scope və əsas gözləntilər təsdiqləndikdən sonra mesajlaşma və icra planı ilə başlanır."
                 },
                 new TaskFaqDto
                 {
                     Question = "Can the package be adjusted?",
-                    Answer = "Beli, paketler kickoff merhelesinde layihenin olcusune uygun yigilcam sekilde yenilene biler."
+                    Answer = "Bəli, paketlər kickoff mərhələsində layihənin ölçüsünə uyğun şəkildə yenilənə bilər."
                 },
                 new TaskFaqDto
                 {
                     Question = "What makes this flow different?",
-                    Answer = "Verified profil, birlesmis messages ve sade order gorunusu emekdasligi daha seffaf edir."
+                    Answer = "Təsdiqlənmiş profil, vahid mesajlaşma və sadə sifariş görünüşü əməkdaşlığı daha şəffaf edir."
                 }
             ],
             Tags =

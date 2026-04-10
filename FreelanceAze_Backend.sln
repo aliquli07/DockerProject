@@ -15,6 +15,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FreelanceAze_Backend.Infras
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FreelanceAze_Backend.Worker", "FreelanceAze_Backend.Worker\FreelanceAze_Backend.Worker.csproj", "{62BBDE6F-7312-4ADD-B988-C731E2E238A7}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FreelanceAze_Backend.Tests", "FreelanceAze_Backend.Tests\FreelanceAze_Backend.Tests.csproj", "{A0DCBE15-0B8B-4F29-B307-FDE0DFD4CE90}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -97,6 +99,18 @@ Global
 		{62BBDE6F-7312-4ADD-B988-C731E2E238A7}.Release|x64.Build.0 = Release|Any CPU
 		{62BBDE6F-7312-4ADD-B988-C731E2E238A7}.Release|x86.ActiveCfg = Release|Any CPU
 		{62BBDE6F-7312-4ADD-B988-C731E2E238A7}.Release|x86.Build.0 = Release|Any CPU
+		{A0DCBE15-0B8B-4F29-B307-FDE0DFD4CE90}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{A0DCBE15-0B8B-4F29-B307-FDE0DFD4CE90}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{A0DCBE15-0B8B-4F29-B307-FDE0DFD4CE90}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{A0DCBE15-0B8B-4F29-B307-FDE0DFD4CE90}.Debug|x64.Build.0 = Debug|Any CPU
+		{A0DCBE15-0B8B-4F29-B307-FDE0DFD4CE90}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{A0DCBE15-0B8B-4F29-B307-FDE0DFD4CE90}.Debug|x86.Build.0 = Debug|Any CPU
+		{A0DCBE15-0B8B-4F29-B307-FDE0DFD4CE90}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{A0DCBE15-0B8B-4F29-B307-FDE0DFD4CE90}.Release|Any CPU.Build.0 = Release|Any CPU
+		{A0DCBE15-0B8B-4F29-B307-FDE0DFD4CE90}.Release|x64.ActiveCfg = Release|Any CPU
+		{A0DCBE15-0B8B-4F29-B307-FDE0DFD4CE90}.Release|x64.Build.0 = Release|Any CPU
+		{A0DCBE15-0B8B-4F29-B307-FDE0DFD4CE90}.Release|x86.ActiveCfg = Release|Any CPU
+		{A0DCBE15-0B8B-4F29-B307-FDE0DFD4CE90}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

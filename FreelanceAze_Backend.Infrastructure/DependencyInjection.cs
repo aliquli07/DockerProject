@@ -66,7 +66,10 @@ public static class DependencyInjection
         this IServiceCollection services,
         IConfiguration configuration)
     {
-        services.Configure<EmailSettings>(configuration.GetSection("EmailSettings"));
+        services.AddOptions<EmailSettings>()
+            .Bind(configuration.GetSection("EmailSettings"))
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
         services.AddTransient<SmtpTransactionalEmailSender>();
         services.AddScoped<ITransactionalEmailSender, SmtpTransactionalEmailSender>();
 
@@ -78,7 +81,13 @@ public static class DependencyInjection
         IConfiguration configuration,
         bool registerQueueConsumer = false)
     {
-        services.Configure<OrderDocumentWorkerSettings>(configuration.GetSection("OrderDocumentWorkerSettings"));
+        services.AddOptions<OrderDocumentWorkerSettings>()
+            .Bind(configuration.GetSection("OrderDocumentWorkerSettings"))
+            .ValidateDataAnnotations()
+            .Validate(
+                settings => !registerQueueConsumer || Uri.TryCreate(settings.ApiBaseUrl, UriKind.Absolute, out _),
+                "OrderDocumentWorkerSettings:ApiBaseUrl must be an absolute URL for the PDF worker.")
+            .ValidateOnStart();
         services.AddSingleton<IOrderPdfGenerator, JsonTemplateOrderPdfGenerator>();
         services.AddOrderDocumentRabbitMqMessaging(configuration, registerQueueConsumer);
 
@@ -100,7 +109,10 @@ public static class DependencyInjection
 
     private static IServiceCollection AddPaymentInfrastructure(this IServiceCollection services, IConfiguration configuration)
     {
-        services.Configure<PaymentGatewaySettings>(configuration.GetSection("PaymentGatewaySettings"));
+        services.AddOptions<PaymentGatewaySettings>()
+            .Bind(configuration.GetSection("PaymentGatewaySettings"))
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
         services.AddScoped<IWalletTopUpPaymentGateway, SandboxWalletTopUpPaymentGateway>();
 
         return services;

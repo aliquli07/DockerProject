@@ -16,7 +16,17 @@ internal static class RabbitMqServiceCollectionExtensions
         IConfiguration configuration,
         bool registerConsumer = false)
     {
-        services.Configure<RabbitMqSettings>(configuration.GetSection("RabbitMqSettings"));
+        services.AddOptions<RabbitMqSettings>()
+            .Bind(configuration.GetSection("RabbitMqSettings"))
+            .Validate(
+                settings => !settings.Enabled ||
+                            (!string.IsNullOrWhiteSpace(settings.Host) &&
+                             settings.Port > 0 &&
+                             !string.IsNullOrWhiteSpace(settings.ExchangeName) &&
+                             !string.IsNullOrWhiteSpace(settings.OrderDocumentQueueName) &&
+                             !string.IsNullOrWhiteSpace(settings.OrderDocumentRoutingKey)),
+                "RabbitMqSettings are incomplete while RabbitMQ is enabled.")
+            .ValidateOnStart();
         services.AddSingleton<RabbitMqConnectionFactoryProvider>();
 
         if (registerConsumer)

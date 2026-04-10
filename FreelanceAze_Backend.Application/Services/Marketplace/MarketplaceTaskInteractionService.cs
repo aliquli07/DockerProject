@@ -240,46 +240,46 @@ public sealed class MarketplaceTaskInteractionService
             if (activatedPurchase)
             {
                 conversationMessage =
-                    $"Salam {MarketplaceContentSupport.GetDisplayName(profile.User)}, {selectedPackage.Name} xidmeti ucun sifarisi tesdiqledim. {MarketplaceContentSupport.FormatMoney(selectedPackage.Price)} balansimdan tutuldu ve emekdasliga baslaya bilerik.";
+                    $"Salam {MarketplaceContentSupport.GetDisplayName(profile.User)}, {selectedPackage.Name} xidməti üçün sifarişi təsdiqlədim. {MarketplaceContentSupport.FormatMoney(selectedPackage.Price)} balansımdan tutuldu və əməkdaşlığa başlaya bilərik.";
                 currentUserNotification = new WorkspaceNotification
                 {
                     UserId = currentUserId,
                     Type = "payment",
-                    Title = "Sifaris yaradildi",
-                    Message = $"{selectedPackage.Name} xidmeti ucun {MarketplaceContentSupport.FormatMoney(selectedPackage.Price)} balansinizdan cixildi ve sifarisiniz aktivlesdi."
+                    Title = "Sifariş yaradıldı",
+                    Message = $"{selectedPackage.Name} xidməti üçün {MarketplaceContentSupport.FormatMoney(selectedPackage.Price)} balansınızdan çıxıldı və sifarişiniz aktivləşdi."
                 };
                 ownerNotification = new WorkspaceNotification
                 {
                     UserId = profile.UserId,
                     Type = "order",
-                    Title = "Yeni sifaris qebul edildi",
-                    Message = $"{MarketplaceContentSupport.GetDisplayName(requester)} sizin {selectedPackage.Name} xidmetinizi sifaris etdi."
+                    Title = "Yeni sifariş qəbul edildi",
+                    Message = $"{MarketplaceContentSupport.GetDisplayName(requester)} sizin {selectedPackage.Name} xidmətinizi sifariş etdi."
                 };
-                responseMessage = "Sifaris yaradildi ve mebleg balansinizdan cixildi.";
+                responseMessage = "Sifariş yaradıldı və məbləğ balansınızdan çıxıldı.";
             }
             else if (createdNewConversation)
             {
                 conversationMessage =
-                    $"Salam {MarketplaceContentSupport.GetDisplayName(profile.User)}, bu xidmet uzre aktiv sifarisimiz ucun chat-i yeniden acdim.";
+                    $"Salam {MarketplaceContentSupport.GetDisplayName(profile.User)}, bu xidmət üzrə aktiv sifarişimiz üçün söhbəti yenidən açdım.";
                 currentUserNotification = new WorkspaceNotification
                 {
                     UserId = currentUserId,
                     Type = "order",
-                    Title = "Aktiv sifaris ucun chat acildi",
-                    Message = $"{MarketplaceContentSupport.GetDisplayName(profile.User)} ile aktiv sifarisiniz uzre mesajlasma yeniden acildi."
+                    Title = "Aktiv sifariş üçün söhbət açıldı",
+                    Message = $"{MarketplaceContentSupport.GetDisplayName(profile.User)} ilə aktiv sifarişiniz üzrə mesajlaşma yenidən açıldı."
                 };
                 ownerNotification = new WorkspaceNotification
                 {
                     UserId = profile.UserId,
                     Type = "order",
-                    Title = "Aktiv sifaris ucun yeni chat",
-                    Message = $"{MarketplaceContentSupport.GetDisplayName(requester)} aktiv sifarisiniz uzre chat-i yeniden acdi."
+                    Title = "Aktiv sifariş üçün yeni söhbət",
+                    Message = $"{MarketplaceContentSupport.GetDisplayName(requester)} aktiv sifarişiniz üzrə söhbəti yenidən açdı."
                 };
-                responseMessage = "Sifaris artiq aktiv idi, chat yeniden acildi.";
+                responseMessage = "Sifariş artıq aktiv idi, söhbət yenidən açıldı.";
             }
             else
             {
-                responseMessage = "Bu xidmet artiq sifarislerinizde aktivdir.";
+                responseMessage = "Bu xidmət artıq sifarişlərinizdə aktivdir.";
             }
         }
         else if (createdNewConversation)
@@ -299,11 +299,11 @@ public sealed class MarketplaceTaskInteractionService
                 Title = "New conversation",
                 Message = $"{MarketplaceContentSupport.GetDisplayName(requester)} sent you a new chat request."
             };
-            responseMessage = "Chat acildi.";
+            responseMessage = "Söhbət açıldı.";
         }
         else
         {
-            responseMessage = "Bu istifadeci ile chat artiq aciqdir.";
+            responseMessage = "Bu istifadəçi ilə söhbət artıq açıqdır.";
         }
 
         if (!string.IsNullOrWhiteSpace(conversationMessage))
@@ -475,46 +475,46 @@ public sealed class MarketplaceTaskInteractionService
             if (activatedPurchase)
             {
                 conversationMessage =
-                    $"Salam {MarketplaceContentSupport.GetDisplayName(jobPost.User)}, \"{jobPost.Title}\" tapsirigi ucun sifarisi tesdiqledim. {MarketplaceContentSupport.FormatMoney(jobPost.Budget)} balansimdan tutuldu ve ise baslaya bilerik.";
+                    $"Salam {MarketplaceContentSupport.GetDisplayName(jobPost.User)}, \"{jobPost.Title}\" tapşırığı üçün sifarişi təsdiqlədim. {MarketplaceContentSupport.FormatMoney(jobPost.Budget)} balansımdan tutuldu və işə başlaya bilərik.";
                 currentUserNotification = new WorkspaceNotification
                 {
                     UserId = currentUserId,
                     Type = "payment",
-                    Title = "Tapsiriq sifarisi yaradildi",
-                    Message = $"\"{jobPost.Title}\" ucun {MarketplaceContentSupport.FormatMoney(jobPost.Budget)} balansinizdan cixildi ve sifarisiniz aktivlesdi."
+                    Title = "Tapşırıq sifarişi yaradıldı",
+                    Message = $"\"{jobPost.Title}\" üçün {MarketplaceContentSupport.FormatMoney(jobPost.Budget)} balansınızdan çıxıldı və sifarişiniz aktivləşdi."
                 };
                 ownerNotification = new WorkspaceNotification
                 {
                     UserId = jobPost.UserId,
                     Type = "order",
-                    Title = "Tapsiriq sifarisi aldiniz",
-                    Message = $"{MarketplaceContentSupport.GetDisplayName(requester)} sizin \"{jobPost.Title}\" tapsiriginizi sifaris etdi."
+                    Title = "Tapşırıq sifarişi aldınız",
+                    Message = $"{MarketplaceContentSupport.GetDisplayName(requester)} sizin \"{jobPost.Title}\" tapşırığınızı sifariş etdi."
                 };
-                responseMessage = "Sifaris yaradildi ve mebleg balansinizdan cixildi.";
+                responseMessage = "Sifariş yaradıldı və məbləğ balansınızdan çıxıldı.";
             }
             else if (createdNewConversation)
             {
                 conversationMessage =
-                    $"Salam {MarketplaceContentSupport.GetDisplayName(jobPost.User)}, bu tapsiriq uzre aktiv sifarisimiz ucun chat-i yeniden acdim.";
+                    $"Salam {MarketplaceContentSupport.GetDisplayName(jobPost.User)}, bu tapşırıq üzrə aktiv sifarişimiz üçün söhbəti yenidən açdım.";
                 currentUserNotification = new WorkspaceNotification
                 {
                     UserId = currentUserId,
                     Type = "order",
-                    Title = "Aktiv sifaris ucun chat acildi",
-                    Message = $"\"{jobPost.Title}\" uzre aktiv sifarisiniz ucun mesajlasma yeniden acildi."
+                    Title = "Aktiv sifariş üçün söhbət açıldı",
+                    Message = $"\"{jobPost.Title}\" üzrə aktiv sifarişiniz üçün mesajlaşma yenidən açıldı."
                 };
                 ownerNotification = new WorkspaceNotification
                 {
                     UserId = jobPost.UserId,
                     Type = "order",
-                    Title = "Aktiv sifaris ucun yeni chat",
-                    Message = $"{MarketplaceContentSupport.GetDisplayName(requester)} \"{jobPost.Title}\" uzre chat-i yeniden acdi."
+                    Title = "Aktiv sifariş üçün yeni söhbət",
+                    Message = $"{MarketplaceContentSupport.GetDisplayName(requester)} \"{jobPost.Title}\" üzrə söhbəti yenidən açdı."
                 };
-                responseMessage = "Sifaris artiq aktiv idi, chat yeniden acildi.";
+                responseMessage = "Sifariş artıq aktiv idi, söhbət yenidən açıldı.";
             }
             else
             {
-                responseMessage = "Bu xidmet artiq sifarislerinizde aktivdir.";
+                responseMessage = "Bu xidmət artıq sifarişlərinizdə aktivdir.";
             }
         }
         else if (createdNewConversation)
@@ -534,11 +534,11 @@ public sealed class MarketplaceTaskInteractionService
                 Title = "New conversation",
                 Message = $"{MarketplaceContentSupport.GetDisplayName(requester)} opened a chat about \"{jobPost.Title}\"."
             };
-            responseMessage = "Chat acildi.";
+            responseMessage = "Söhbət açıldı.";
         }
         else
         {
-            responseMessage = "Bu tapsiriq ucun chat artiq aciqdir.";
+            responseMessage = "Bu tapşırıq üçün söhbət artıq açıqdır.";
         }
 
         if (!string.IsNullOrWhiteSpace(conversationMessage))
