@@ -17,6 +17,7 @@ public class WorkspaceOrderItemDto
     public string Category { get; set; } = string.Empty;
     public string LastUpdate { get; set; } = string.Empty;
     public string DetailSlug { get; set; } = string.Empty;
+    public string ImageUrl { get; set; } = string.Empty;
     public string OrderNumber { get; set; } = string.Empty;
     public string TermsVersion { get; set; } = string.Empty;
     public bool HasDocument { get; set; }

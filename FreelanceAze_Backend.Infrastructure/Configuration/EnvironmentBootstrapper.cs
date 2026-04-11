@@ -18,23 +18,11 @@ public static class EnvironmentBootstrapper
         ["EMAIL_FROM_EMAIL"] = ["EmailSettings__FromEmail"],
         ["EMAIL_FROM_NAME"] = ["EmailSettings__FromName"],
         ["EMAIL_ENABLE_SSL"] = ["EmailSettings__EnableSsl"],
-        ["RABBITMQ_ENABLED"] = ["RabbitMqSettings__Enabled"],
-        ["RABBITMQ_HOST"] = ["RabbitMqSettings__Host"],
-        ["RABBITMQ_PORT"] = ["RabbitMqSettings__Port"],
-        ["RABBITMQ_USERNAME"] = ["RabbitMqSettings__UserName"],
-        ["RABBITMQ_PASSWORD"] = ["RabbitMqSettings__Password"],
-        ["RABBITMQ_VHOST"] = ["RabbitMqSettings__VirtualHost"],
-        ["RABBITMQ_EXCHANGE"] = ["RabbitMqSettings__ExchangeName"],
-        ["RABBITMQ_ORDER_DOCUMENT_QUEUE"] = ["RabbitMqSettings__OrderDocumentQueueName"],
-        ["RABBITMQ_ORDER_DOCUMENT_ROUTING_KEY"] = ["RabbitMqSettings__OrderDocumentRoutingKey"],
         ["PAYMENT_PROVIDER_NAME"] = ["PaymentGatewaySettings__ProviderName"],
         ["PAYMENT_SANDBOX_AUTO_APPROVE"] = ["PaymentGatewaySettings__SandboxAutoApprove"],
         ["PAYMENT_PENDING_LAST4"] = ["PaymentGatewaySettings__PendingCardLast4"],
         ["PAYMENT_FAILURE_LAST4"] = ["PaymentGatewaySettings__FailureCardLast4"],
-        ["PAYMENT_WEBHOOK_SECRET"] = ["PaymentGatewaySettings__WebhookSecret"],
-        ["PDF_WORKER_API_BASE_URL"] = ["OrderDocumentWorkerSettings__ApiBaseUrl"],
-        ["PDF_WORKER_INTERNAL_TOKEN"] = ["OrderDocumentWorkerSettings__InternalToken"],
-        ["PDF_WORKER_HTTP_TIMEOUT_SECONDS"] = ["OrderDocumentWorkerSettings__HttpTimeoutSeconds"]
+        ["PAYMENT_WEBHOOK_SECRET"] = ["PaymentGatewaySettings__WebhookSecret"]
     };
 
     public static void LoadDotEnv(string? startDirectory = null)

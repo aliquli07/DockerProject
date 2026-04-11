@@ -96,6 +96,8 @@ public class WorkspacePortalRepository : IWorkspacePortalRepository
                 .ThenInclude(job => job.User)
             .Include(proposal => proposal.JobPost!)
                 .ThenInclude(job => job.Category)
+            .Include(proposal => proposal.JobPost!)
+                .ThenInclude(job => job.MediaItems.Where(item => !item.IsDeleted))
             .Include(proposal => proposal.Documents.Where(document => !document.IsDeleted))
             .Where(proposal => !proposal.IsDeleted && proposal.UserId == userId)
             .OrderByDescending(proposal => proposal.CreatedAt)

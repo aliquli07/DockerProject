@@ -476,6 +476,7 @@ public class WorkspacePortalService : IWorkspacePortalService
                 ? "Job scope is ready for collaboration."
                 : job.Description.Length > 120 ? job.Description[..120] + "..." : job.Description,
             DetailSlug = BuildJobSlug(job),
+            ImageUrl = ResolveOrderImageUrl(job, null),
             OrderNumber = string.Empty,
             TermsVersion = string.Empty,
             HasDocument = false,
@@ -526,17 +527,12 @@ public class WorkspacePortalService : IWorkspacePortalService
                 : targetTalent is not null
                     ? BuildProfileSlug(targetTalent)
                     : string.Empty,
+            ImageUrl = ResolveOrderImageUrl(targetJob, targetTalent),
             OrderNumber = proposal.OrderNumber ?? string.Empty,
             TermsVersion = proposal.TermsVersion ?? string.Empty,
-            HasDocument = proposal.Documents.Any(document => !document.IsDeleted && string.Equals(document.Status, "ready", StringComparison.OrdinalIgnoreCase)),
-            DocumentStatus = proposal.Documents
-                .Where(document => !document.IsDeleted)
-                .OrderByDescending(document => document.GeneratedAt ?? document.CreatedAt)
-                .Select(document => NormalizeFilter(document.Status))
-                .FirstOrDefault() ?? string.Empty,
-            DocumentDownloadUrl = proposal.Documents.Any(document => !document.IsDeleted)
-                ? $"/api/workspace/orders/{proposal.Id}/document"
-                : string.Empty
+            HasDocument = false,
+            DocumentStatus = string.Empty,
+            DocumentDownloadUrl = string.Empty
         };
     }
 
@@ -631,6 +627,46 @@ public class WorkspacePortalService : IWorkspacePortalService
     private static string NormalizeFilter(string? value)
     {
         return string.IsNullOrWhiteSpace(value) ? "all" : value.Trim().ToLowerInvariant();
+    }
+
+    private static string ResolveOrderImageUrl(JobPost? jobPost, TalentProfile? talentProfile)
+    {
+        if (jobPost is not null)
+        {
+            var mediaUrl = jobPost.MediaItems
+                .Where(item => !item.IsDeleted && !string.IsNullOrWhiteSpace(item.FileUrl))
+                .OrderByDescending(item => item.IsPrimary)
+                .ThenBy(item => item.SortOrder)
+                .Select(item => item.FileUrl)
+                .FirstOrDefault();
+
+            if (!string.IsNullOrWhiteSpace(mediaUrl))
+            {
+                return mediaUrl;
+            }
+
+            if (!string.IsNullOrWhiteSpace(jobPost.CoverImageUrl))
+            {
+                return jobPost.CoverImageUrl;
+            }
+        }
+
+        if (!string.IsNullOrWhiteSpace(talentProfile?.ImageUrl))
+        {
+            return talentProfile.ImageUrl!;
+        }
+
+        if (!string.IsNullOrWhiteSpace(talentProfile?.User?.AvatarUrl))
+        {
+            return talentProfile.User.AvatarUrl!;
+        }
+
+        if (!string.IsNullOrWhiteSpace(jobPost?.User?.AvatarUrl))
+        {
+            return jobPost.User.AvatarUrl!;
+        }
+
+        return string.Empty;
     }
 
     private static decimal ParseMoney(string value)

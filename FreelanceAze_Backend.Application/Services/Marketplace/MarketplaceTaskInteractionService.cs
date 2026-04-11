@@ -2,7 +2,6 @@ using FreelanceAze_Backend.Application.DTOs.Marketplace;
 using FreelanceAze_Backend.Application.Common.Workspace;
 using FreelanceAze_Backend.Application.Interfaces.Infrastructure;
 using FreelanceAze_Backend.Application.Interfaces.Repositories;
-using FreelanceAze_Backend.Application.Interfaces.Services.Workspace;
 using FreelanceAze_Backend.Domain.Entities;
 
 namespace FreelanceAze_Backend.Application.Services.Marketplace;
@@ -13,7 +12,6 @@ public sealed class MarketplaceTaskInteractionService
     private readonly IMarketplaceCatalogRepository _marketplaceCatalogRepository;
     private readonly ISavedTalentRepository _savedTalentRepository;
     private readonly IWorkspaceNotificationRealtimeNotifier _workspaceNotificationRealtimeNotifier;
-    private readonly IWorkspaceOrderDocumentService _workspaceOrderDocumentService;
     private readonly IWorkspacePortalRepository _workspacePortalRepository;
     private readonly IWorkspaceRealtimeNotifier _workspaceRealtimeNotifier;
     private readonly IUnitOfWork _unitOfWork;
@@ -25,7 +23,6 @@ public sealed class MarketplaceTaskInteractionService
         IConversationRepository conversationRepository,
         IWorkspaceRealtimeNotifier workspaceRealtimeNotifier,
         IWorkspaceNotificationRealtimeNotifier workspaceNotificationRealtimeNotifier,
-        IWorkspaceOrderDocumentService workspaceOrderDocumentService,
         IUnitOfWork unitOfWork)
     {
         _marketplaceCatalogRepository = marketplaceCatalogRepository;
@@ -34,7 +31,6 @@ public sealed class MarketplaceTaskInteractionService
         _conversationRepository = conversationRepository;
         _workspaceRealtimeNotifier = workspaceRealtimeNotifier;
         _workspaceNotificationRealtimeNotifier = workspaceNotificationRealtimeNotifier;
-        _workspaceOrderDocumentService = workspaceOrderDocumentService;
         _unitOfWork = unitOfWork;
     }
 
@@ -170,7 +166,6 @@ public sealed class MarketplaceTaskInteractionService
 
         WorkspaceProposal? proposal = null;
         var activatedPurchase = false;
-        string documentStatus = string.Empty;
         string responseMessage;
         string? conversationMessage = null;
         WorkspaceNotification? currentUserNotification = null;
@@ -328,11 +323,6 @@ public sealed class MarketplaceTaskInteractionService
 
         await _unitOfWork.CommitAsync();
 
-        if (shouldCreateProposal && proposal is not null)
-        {
-            documentStatus = await TryGenerateOrderDocumentAsync(proposal.Id, currentUserId);
-        }
-
         if (createdNewConversation || activatedPurchase)
         {
             await _workspaceRealtimeNotifier.NotifyConversationUpdatedAsync(
@@ -353,9 +343,7 @@ public sealed class MarketplaceTaskInteractionService
                 : "chat",
             Message = responseMessage,
             OrderNumber = proposal?.OrderNumber ?? string.Empty,
-            DocumentStatus = string.IsNullOrWhiteSpace(documentStatus)
-                ? proposal?.Documents.FirstOrDefault(item => !item.IsDeleted)?.Status ?? string.Empty
-                : documentStatus
+            DocumentStatus = string.Empty
         };
     }
 
@@ -405,7 +393,6 @@ public sealed class MarketplaceTaskInteractionService
 
         WorkspaceProposal? proposal = null;
         var activatedPurchase = false;
-        string documentStatus = string.Empty;
         string responseMessage;
         string? conversationMessage = null;
         WorkspaceNotification? currentUserNotification = null;
@@ -563,11 +550,6 @@ public sealed class MarketplaceTaskInteractionService
 
         await _unitOfWork.CommitAsync();
 
-        if (shouldCreateProposal && proposal is not null)
-        {
-            documentStatus = await TryGenerateOrderDocumentAsync(proposal.Id, currentUserId);
-        }
-
         if (createdNewConversation || activatedPurchase)
         {
             await _workspaceRealtimeNotifier.NotifyConversationUpdatedAsync(
@@ -588,9 +570,7 @@ public sealed class MarketplaceTaskInteractionService
                 : "chat",
             Message = responseMessage,
             OrderNumber = proposal?.OrderNumber ?? string.Empty,
-            DocumentStatus = string.IsNullOrWhiteSpace(documentStatus)
-                ? proposal?.Documents.FirstOrDefault(item => !item.IsDeleted)?.Status ?? string.Empty
-                : documentStatus
+            DocumentStatus = string.Empty
         };
     }
 
@@ -632,19 +612,6 @@ public sealed class MarketplaceTaskInteractionService
             Reference = $"ORDINC-{Guid.NewGuid():N}"[..15],
             Provider = "wallet"
         });
-    }
-
-    private async Task<string> TryGenerateOrderDocumentAsync(Guid proposalId, string initiatedByUserId)
-    {
-        try
-        {
-            var document = await _workspaceOrderDocumentService.GenerateOrderDocumentAsync(proposalId, initiatedByUserId);
-            return document.Status;
-        }
-        catch
-        {
-            return "failed";
-        }
     }
 
     private static void EnsureTermsAccepted(StartTaskConversationRequestDto request)

@@ -1,6 +1,5 @@
 using System.Linq.Expressions;
 using FreelanceAze_Backend.Application.DTOs.Payments;
-using FreelanceAze_Backend.Application.DTOs.Workspace;
 using FreelanceAze_Backend.Application.Interfaces.Infrastructure;
 using FreelanceAze_Backend.Application.Interfaces.Repositories;
 using FreelanceAze_Backend.Domain.Common;
@@ -138,56 +137,6 @@ internal sealed class InMemoryWorkspacePortalRepository : IWorkspacePortalReposi
     public void UpdateUserSecurityPreference(UserSecurityPreference preference) => throw new NotImplementedException();
     public void UpdateRefreshToken(RefreshToken refreshToken) => throw new NotImplementedException();
     public void UpdateJobPost(JobPost jobPost) => throw new NotImplementedException();
-}
-
-internal sealed class StubOrderDocumentQueue : IOrderDocumentGenerationQueue
-{
-    public List<(Guid ProposalId, string UserId)> Calls { get; } = [];
-
-    public Task EnqueueAsync(Guid proposalId, string initiatedByUserId, CancellationToken cancellationToken = default)
-    {
-        Calls.Add((proposalId, initiatedByUserId));
-        return Task.CompletedTask;
-    }
-}
-
-internal sealed class StubOrderPdfGenerator : IOrderPdfGenerator
-{
-    public byte[] Result { get; set; } = [1, 2, 3];
-
-    public Task<byte[]> GenerateAsync(WorkspaceOrderDocumentPayloadDto payload, CancellationToken cancellationToken = default)
-        => Task.FromResult(Result);
-}
-
-internal sealed class InMemoryWorkspaceOrderRepository : IWorkspaceOrderRepository
-{
-    public WorkspaceProposal? ProposalById { get; set; }
-    public WorkspaceProposal? ProposalByIdForUser { get; set; }
-    public WorkspaceProposalDocument? Document { get; set; }
-    public int AddedDocumentsCount { get; private set; }
-    public int UpdatedDocumentsCount { get; private set; }
-
-    public Task<WorkspaceProposal?> GetProposalByIdAsync(Guid proposalId)
-        => Task.FromResult(ProposalById?.Id == proposalId ? ProposalById : null);
-
-    public Task<WorkspaceProposal?> GetProposalByIdForUserAsync(Guid proposalId, string userId)
-        => Task.FromResult(ProposalByIdForUser?.Id == proposalId && ProposalByIdForUser.UserId == userId ? ProposalByIdForUser : null);
-
-    public Task<WorkspaceProposalDocument?> GetProposalDocumentByProposalIdAsync(Guid proposalId)
-        => Task.FromResult(Document?.WorkspaceProposalId == proposalId ? Document : null);
-
-    public Task AddProposalDocumentAsync(WorkspaceProposalDocument document)
-    {
-        AddedDocumentsCount++;
-        Document = document;
-        return Task.CompletedTask;
-    }
-
-    public void UpdateProposalDocument(WorkspaceProposalDocument document)
-    {
-        UpdatedDocumentsCount++;
-        Document = document;
-    }
 }
 
 internal sealed class InMemoryAppMediaRepository : IAppMediaRepository

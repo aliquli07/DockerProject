@@ -7,15 +7,14 @@ using FreelanceAze_Backend.Application.Common;
 using FreelanceAze_Backend.Application.Validators;
 using FreelanceAze_Backend.Infrastructure;
 using FreelanceAze_Backend.Infrastructure.Seed;
-using FreelanceAze_Backend.Infrastructure.Services.Workspace;
 using FreelanceAze_Backend.Infrastructure.Settings;
+using FreelanceAze_Backend.Infrastructure.Services.Workspace;
 using FreelanceAze_Backend.Persistence;
 using FreelanceAze_Backend.Persistence.Bootstrap;
 using FreelanceAze_Backend.Persistence.Context;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Options;
 
 namespace FreelanceAze_Backend.Api.Extensions;
 
@@ -44,7 +43,6 @@ public static class ServiceRegistration
         services.AddSignalR();
 
         services.AddScoped<AuditTrailActionFilter>();
-        services.AddScoped<InternalServiceTokenFilter>();
         services.AddControllers(options =>
             {
                 options.Filters.AddService<AuditTrailActionFilter>();
@@ -80,7 +78,7 @@ public static class ServiceRegistration
     {
         using var scope = app.Services.CreateScope();
         var dbContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-
+        await EfMigrationBaselineBootstrapper.EnsureInitialCreateBaselineAsync(dbContext);
         await dbContext.Database.MigrateAsync();
         await MarketplacePortalSchemaBootstrapper.EnsureCreatedAsync(dbContext);
         await RoleSeeder.SeedAsync(app.Services);

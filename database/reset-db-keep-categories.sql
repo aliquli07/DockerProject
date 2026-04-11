@@ -8,6 +8,9 @@ SET XACT_ABORT ON;
 
 BEGIN TRANSACTION;
 
+DELETE FROM [dbo].[PasswordResetCodes];
+DELETE FROM [dbo].[WorkspaceProposalDocuments];
+DELETE FROM [dbo].[WalletTopUpSessions];
 DELETE FROM [dbo].[ConversationMessages];
 DELETE FROM [dbo].[WorkspaceProposals];
 DELETE FROM [dbo].[Conversations];

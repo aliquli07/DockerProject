@@ -213,6 +213,236 @@ IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'IX_JobPosts_UserId_Status
 BEGIN
     CREATE INDEX [IX_JobPosts_UserId_Status_Visibility_ExpiresAt] ON [dbo].[JobPosts]([UserId], [Status], [Visibility], [ExpiresAt]);
 END;
+
+IF COL_LENGTH(N'[dbo].[TalentProfiles]', N'BannerUrl') IS NULL
+BEGIN
+    ALTER TABLE [dbo].[TalentProfiles]
+    ADD [BannerUrl] nvarchar(500) NULL;
+END;
+
+IF COL_LENGTH(N'[dbo].[WorkspaceProposals]', N'Currency') IS NULL
+BEGIN
+    ALTER TABLE [dbo].[WorkspaceProposals]
+    ADD [Currency] nvarchar(8) NOT NULL CONSTRAINT [DF_WorkspaceProposals_Currency] DEFAULT N'USD';
+END;
+
+IF COL_LENGTH(N'[dbo].[WorkspaceProposals]', N'OrderNumber') IS NULL
+BEGIN
+    ALTER TABLE [dbo].[WorkspaceProposals]
+    ADD [OrderNumber] nvarchar(40) NOT NULL CONSTRAINT [DF_WorkspaceProposals_OrderNumber] DEFAULT N'';
+END;
+
+IF COL_LENGTH(N'[dbo].[WorkspaceProposals]', N'TermsAccepted') IS NULL
+BEGIN
+    ALTER TABLE [dbo].[WorkspaceProposals]
+    ADD [TermsAccepted] bit NOT NULL CONSTRAINT [DF_WorkspaceProposals_TermsAccepted] DEFAULT 0;
+END;
+
+IF COL_LENGTH(N'[dbo].[WorkspaceProposals]', N'TermsAcceptedAt') IS NULL
+BEGIN
+    ALTER TABLE [dbo].[WorkspaceProposals]
+    ADD [TermsAcceptedAt] datetime2 NULL;
+END;
+
+IF COL_LENGTH(N'[dbo].[WorkspaceProposals]', N'TermsVersion') IS NULL
+BEGIN
+    ALTER TABLE [dbo].[WorkspaceProposals]
+    ADD [TermsVersion] nvarchar(32) NOT NULL CONSTRAINT [DF_WorkspaceProposals_TermsVersion] DEFAULT N'v1';
+END;
+
+IF COL_LENGTH(N'[dbo].[WalletTransactions]', N'Currency') IS NULL
+BEGIN
+    ALTER TABLE [dbo].[WalletTransactions]
+    ADD [Currency] nvarchar(8) NOT NULL CONSTRAINT [DF_WalletTransactions_Currency] DEFAULT N'USD';
+END;
+
+IF COL_LENGTH(N'[dbo].[WalletTransactions]', N'Reference') IS NULL
+BEGIN
+    ALTER TABLE [dbo].[WalletTransactions]
+    ADD [Reference] nvarchar(80) NULL;
+END;
+
+IF COL_LENGTH(N'[dbo].[WalletTransactions]', N'Provider') IS NULL
+BEGIN
+    ALTER TABLE [dbo].[WalletTransactions]
+    ADD [Provider] nvarchar(64) NULL;
+END;
+
+IF COL_LENGTH(N'[dbo].[WalletTransactions]', N'ProviderReference') IS NULL
+BEGIN
+    ALTER TABLE [dbo].[WalletTransactions]
+    ADD [ProviderReference] nvarchar(120) NULL;
+END;
+
+IF COL_LENGTH(N'[dbo].[WalletTransactions]', N'MetadataJson') IS NULL
+BEGIN
+    ALTER TABLE [dbo].[WalletTransactions]
+    ADD [MetadataJson] nvarchar(max) NULL;
+END;
+
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'IX_WalletTransactions_Reference')
+BEGIN
+    CREATE INDEX [IX_WalletTransactions_Reference] ON [dbo].[WalletTransactions]([Reference]);
+END;
+
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'IX_WalletTransactions_ProviderReference')
+BEGIN
+    CREATE INDEX [IX_WalletTransactions_ProviderReference] ON [dbo].[WalletTransactions]([ProviderReference]);
+END;
+
+IF OBJECT_ID(N'[dbo].[PasswordResetCodes]', N'U') IS NULL
+BEGIN
+    CREATE TABLE [dbo].[PasswordResetCodes](
+        [Id] uniqueidentifier NOT NULL PRIMARY KEY,
+        [UserId] nvarchar(450) NOT NULL,
+        [Email] nvarchar(256) NOT NULL,
+        [Code] nvarchar(4) NOT NULL,
+        [ResetToken] nvarchar(1024) NOT NULL,
+        [ExpiresAt] datetime2 NOT NULL,
+        [IsUsed] bit NOT NULL,
+        [UsedAt] datetime2 NULL,
+        [CreatedAt] datetime2 NOT NULL,
+        [UpdatedAt] datetime2 NULL,
+        [IsDeleted] bit NOT NULL,
+        CONSTRAINT [FK_PasswordResetCodes_AspNetUsers_UserId] FOREIGN KEY ([UserId]) REFERENCES [dbo].[AspNetUsers]([Id]) ON DELETE CASCADE
+    );
+END;
+
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'IX_PasswordResetCodes_Email_Code_IsUsed_ExpiresAt')
+BEGIN
+    CREATE INDEX [IX_PasswordResetCodes_Email_Code_IsUsed_ExpiresAt]
+    ON [dbo].[PasswordResetCodes]([Email], [Code], [IsUsed], [ExpiresAt]);
+END;
+
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'IX_PasswordResetCodes_UserId_IsUsed_ExpiresAt')
+BEGIN
+    CREATE INDEX [IX_PasswordResetCodes_UserId_IsUsed_ExpiresAt]
+    ON [dbo].[PasswordResetCodes]([UserId], [IsUsed], [ExpiresAt]);
+END;
+
+IF OBJECT_ID(N'[dbo].[WalletTopUpSessions]', N'U') IS NULL
+BEGIN
+    CREATE TABLE [dbo].[WalletTopUpSessions](
+        [Id] uniqueidentifier NOT NULL PRIMARY KEY,
+        [UserId] nvarchar(450) NOT NULL,
+        [WalletTransactionId] uniqueidentifier NOT NULL,
+        [Amount] decimal(18,2) NOT NULL,
+        [Currency] nvarchar(8) NOT NULL,
+        [Status] nvarchar(32) NOT NULL,
+        [PaymentMethod] nvarchar(32) NOT NULL,
+        [Provider] nvarchar(64) NOT NULL,
+        [TransactionReference] nvarchar(80) NOT NULL,
+        [ProviderReference] nvarchar(120) NULL,
+        [ProviderTransactionId] nvarchar(120) NULL,
+        [ProviderMetadataJson] nvarchar(max) NULL,
+        [FailureReason] nvarchar(400) NULL,
+        [ConfirmedAt] datetime2 NULL,
+        [FailedAt] datetime2 NULL,
+        [CanceledAt] datetime2 NULL,
+        [CreditedAt] datetime2 NULL,
+        [CreatedAt] datetime2 NOT NULL,
+        [UpdatedAt] datetime2 NULL,
+        [IsDeleted] bit NOT NULL,
+        CONSTRAINT [FK_WalletTopUpSessions_AspNetUsers_UserId] FOREIGN KEY ([UserId]) REFERENCES [dbo].[AspNetUsers]([Id]) ON DELETE CASCADE,
+        CONSTRAINT [FK_WalletTopUpSessions_WalletTransactions_WalletTransactionId] FOREIGN KEY ([WalletTransactionId]) REFERENCES [dbo].[WalletTransactions]([Id])
+    );
+END;
+
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'IX_WalletTopUpSessions_UserId_Status_CreatedAt')
+BEGIN
+    CREATE INDEX [IX_WalletTopUpSessions_UserId_Status_CreatedAt]
+    ON [dbo].[WalletTopUpSessions]([UserId], [Status], [CreatedAt]);
+END;
+
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'IX_WalletTopUpSessions_WalletTransactionId')
+BEGIN
+    CREATE INDEX [IX_WalletTopUpSessions_WalletTransactionId]
+    ON [dbo].[WalletTopUpSessions]([WalletTransactionId]);
+END;
+
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'IX_WalletTopUpSessions_TransactionReference')
+BEGIN
+    CREATE UNIQUE INDEX [IX_WalletTopUpSessions_TransactionReference]
+    ON [dbo].[WalletTopUpSessions]([TransactionReference]);
+END;
+
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'IX_WalletTopUpSessions_ProviderReference')
+BEGIN
+    CREATE UNIQUE INDEX [IX_WalletTopUpSessions_ProviderReference]
+    ON [dbo].[WalletTopUpSessions]([ProviderReference])
+    WHERE [ProviderReference] IS NOT NULL;
+END;
+
+IF OBJECT_ID(N'[dbo].[WorkspaceProposalDocuments]', N'U') IS NULL
+BEGIN
+    CREATE TABLE [dbo].[WorkspaceProposalDocuments](
+        [Id] uniqueidentifier NOT NULL PRIMARY KEY,
+        [WorkspaceProposalId] uniqueidentifier NOT NULL,
+        [AppMediaId] uniqueidentifier NULL,
+        [TemplateVersion] nvarchar(64) NOT NULL,
+        [Status] nvarchar(32) NOT NULL,
+        [FileName] nvarchar(260) NOT NULL,
+        [PayloadJson] nvarchar(max) NULL,
+        [ErrorMessage] nvarchar(2000) NULL,
+        [GeneratedAt] datetime2 NULL,
+        [GeneratedByUserId] nvarchar(450) NULL,
+        [CreatedAt] datetime2 NOT NULL,
+        [UpdatedAt] datetime2 NULL,
+        [IsDeleted] bit NOT NULL,
+        CONSTRAINT [FK_WorkspaceProposalDocuments_AppMedias_AppMediaId] FOREIGN KEY ([AppMediaId]) REFERENCES [dbo].[AppMedias]([Id]) ON DELETE SET NULL,
+        CONSTRAINT [FK_WorkspaceProposalDocuments_WorkspaceProposals_WorkspaceProposalId] FOREIGN KEY ([WorkspaceProposalId]) REFERENCES [dbo].[WorkspaceProposals]([Id]) ON DELETE CASCADE
+    );
+END;
+
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'IX_WorkspaceProposalDocuments_AppMediaId')
+BEGIN
+    CREATE INDEX [IX_WorkspaceProposalDocuments_AppMediaId]
+    ON [dbo].[WorkspaceProposalDocuments]([AppMediaId]);
+END;
+
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'IX_WorkspaceProposalDocuments_WorkspaceProposalId_Status_CreatedAt')
+BEGIN
+    CREATE INDEX [IX_WorkspaceProposalDocuments_WorkspaceProposalId_Status_CreatedAt]
+    ON [dbo].[WorkspaceProposalDocuments]([WorkspaceProposalId], [Status], [CreatedAt]);
+END;
+
+IF COL_LENGTH(N'[dbo].[WorkspaceProposals]', N'Currency') IS NOT NULL
+BEGIN
+    EXEC(N'
+        UPDATE [dbo].[WorkspaceProposals]
+        SET [Currency] = N''USD''
+        WHERE NULLIF(LTRIM(RTRIM([Currency])), N'''') IS NULL;
+    ');
+END;
+
+IF COL_LENGTH(N'[dbo].[WorkspaceProposals]', N'TermsVersion') IS NOT NULL
+BEGIN
+    EXEC(N'
+        UPDATE [dbo].[WorkspaceProposals]
+        SET [TermsVersion] = N''v1''
+        WHERE NULLIF(LTRIM(RTRIM([TermsVersion])), N'''') IS NULL;
+    ');
+END;
+
+IF COL_LENGTH(N'[dbo].[WorkspaceProposals]', N'OrderNumber') IS NOT NULL
+BEGIN
+    EXEC(N'
+        UPDATE [dbo].[WorkspaceProposals]
+        SET [OrderNumber] = CONCAT(
+            N''ORD-'',
+            CONVERT(char(8), GETUTCDATE(), 112),
+            N''-'',
+            RIGHT(REPLACE(CONVERT(nvarchar(36), [Id]), N''-'', N''''), 12)
+        )
+        WHERE NULLIF(LTRIM(RTRIM([OrderNumber])), N'''') IS NULL;
+    ');
+END;
+
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'IX_WorkspaceProposals_OrderNumber')
+BEGIN
+    CREATE UNIQUE INDEX [IX_WorkspaceProposals_OrderNumber]
+    ON [dbo].[WorkspaceProposals]([OrderNumber]);
+END;
 """;
 
         await dbContext.Database.ExecuteSqlRawAsync(sql);

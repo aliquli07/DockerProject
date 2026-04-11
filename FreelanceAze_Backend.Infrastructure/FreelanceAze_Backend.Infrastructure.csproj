@@ -11,19 +11,12 @@
 	    <PrivateAssets>all</PrivateAssets>
 	    <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
 	  </PackageReference>
-	  <PackageReference Include="RabbitMQ.Client" Version="6.8.1" />
 	</ItemGroup>
 
 	<ItemGroup>
 	  <ProjectReference Include="..\FreelanceAze_Backend.Application\FreelanceAze_Backend.Application.csproj" />
 	  <ProjectReference Include="..\FreelanceAze_Backend.Domain\FreelanceAze_Backend.Domain.csproj" />
 	  <ProjectReference Include="..\FreelanceAze_Backend.Persistence\FreelanceAze_Backend.Persistence.csproj" />
-	</ItemGroup>
-
-	<ItemGroup>
-	  <Content Include="Templates\order-document-template.json">
-	    <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-	  </Content>
 	</ItemGroup>
 
 </Project>

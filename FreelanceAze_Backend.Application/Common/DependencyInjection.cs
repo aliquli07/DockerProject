@@ -42,9 +42,6 @@ public static class DependencyInjection
         services.AddScoped<ITalentService, TalentService>();
         services.AddScoped<IVerificationService, VerificationService>();
         services.AddScoped<IWorkspaceMessageService, WorkspaceMessageService>();
-        services.AddScoped<IWorkspaceOrderDocumentService, WorkspaceOrderDocumentService>();
-        services.AddScoped<IWorkspaceOrderDocumentProcessingService, WorkspaceOrderDocumentService>();
-        services.AddScoped<IWorkspaceOrderDocumentWorkerService, WorkspaceOrderDocumentService>();
         services.AddScoped<IWorkspacePortalService, WorkspacePortalService>();
         services.AddScoped<IWorkspaceSubscriptionService, WorkspaceSubscriptionService>();
         services.AddScoped<IWorkspaceTaskService, WorkspaceTaskService>();
