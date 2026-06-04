@@ -13,7 +13,9 @@ public static class DependencyInjection
     public static IServiceCollection AddPersistenceServices(this IServiceCollection services, IConfiguration configuration)
     {
         services.AddDbContext<AppDbContext>(options =>
-            options.UseSqlServer(configuration.GetConnectionString("SqlServer")));
+            options.UseSqlServer(
+                configuration.GetConnectionString("SqlServer"),
+                sqlOptions => sqlOptions.EnableRetryOnFailure()));
 
         services.AddScoped(typeof(IGenericReadRepository<>), typeof(GenericReadRepository<>));
         services.AddScoped(typeof(IGenericWriteRepository<>), typeof(GenericWriteRepository<>));

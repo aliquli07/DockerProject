@@ -1,0 +1,51 @@
+services:
+  api:
+    image: freelanceaze-backend-api
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: freelanceaze-api
+    ports:
+      - "5270:8080"
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_URLS: http://+:8080
+      ConnectionStrings__SqlServer: "Server=sqlserver,1433;Database=FreelanceAzeDb;User Id=sa;Password=${MSSQL_SA_PASSWORD:-FreelanceAze_2026!};TrustServerCertificate=True;Encrypt=False;MultipleActiveResultSets=True"
+      JwtSettings__SecretKey: "${JWT_SECRET_KEY:-freelanceaze-local-secret-key-32-chars-minimum}"
+      AppUrlSettings__FrontendBaseUrl: "${FRONTEND_BASE_URL:-http://localhost:5173}"
+      EmailSettings__Host: "${EMAIL_HOST:-smtp.gmail.com}"
+      EmailSettings__Port: "${EMAIL_PORT:-587}"
+      EmailSettings__UserName: "${EMAIL_USERNAME:-local@example.com}"
+      EmailSettings__Password: "${EMAIL_PASSWORD:-local-email-password}"
+      EmailSettings__FromEmail: "${EMAIL_FROM_EMAIL:-noreply@freelanceaze.local}"
+      EmailSettings__FromName: "${EMAIL_FROM_NAME:-FreelanceAze}"
+      EmailSettings__EnableSsl: "${EMAIL_ENABLE_SSL:-true}"
+      PaymentGatewaySettings__ProviderName: "${PAYMENT_PROVIDER_NAME:-sandbox-card}"
+      PaymentGatewaySettings__SandboxAutoApprove: "${PAYMENT_SANDBOX_AUTO_APPROVE:-true}"
+      PaymentGatewaySettings__PendingCardLast4: "${PAYMENT_PENDING_LAST4:-1111}"
+      PaymentGatewaySettings__FailureCardLast4: "${PAYMENT_FAILURE_LAST4:-0000}"
+      PaymentGatewaySettings__WebhookSecret: "${PAYMENT_WEBHOOK_SECRET:-local-topup-webhook-secret}"
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: freelanceaze-sqlserver
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_PID: Express
+      MSSQL_SA_PASSWORD: "${MSSQL_SA_PASSWORD:-FreelanceAze_2026!}"
+    ports:
+      - "1433:1433"
+    volumes:
+      - sqlserver-data:/var/opt/mssql
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -Q \"SELECT 1\" -b -o /dev/null || /opt/mssql-tools/bin/sqlcmd -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -Q \"SELECT 1\" -b -o /dev/null"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 20s
+
+volumes:
+  sqlserver-data:
